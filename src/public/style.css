@@ -4019,11 +4019,11 @@ pre.code {
   margin-bottom: 6px;
 }
 
-/* ------------------------------------------------------------------ Console style
-   Settings → Appearance → Dashboard style: Console. A black, framed starship-console look:
+/* ------------------------------------------------------------------ GRID OS style
+   Settings → Appearance → Dashboard style: GRID OS. A black, framed starship-console look:
    an elbowed frame and side panel, tall condensed lettering (Antonio, public/fonts), cards
    as colored brackets with a title bar, pill-shaped numbers and segmented bars. Always dark;
-   the accent colors the frame. Only the dashboard gets data-style="console". */
+   the accent colors the frame. Only the dashboard gets data-style="grid-os". */
 @font-face {
   font-family: 'Antonio';
   src: url('fonts/Antonio.ttf') format('truetype');
@@ -4034,7 +4034,7 @@ pre.code {
 .cside {
   display: none;
 }
-html:root[data-style='console'] {
+html:root[data-style='grid-os'] {
   color-scheme: dark;
   --bg: #000;
   --surface-1: #000;
@@ -4058,7 +4058,7 @@ html:root[data-style='console'] {
   --side: 150px;
   --elbow: 46px;
 }
-html[data-style='console'] body {
+html[data-style='grid-os'] body {
   font-size: 15px;
   letter-spacing: 0.02em;
   display: grid;
@@ -4066,7 +4066,7 @@ html[data-style='console'] body {
   grid-template-areas: 'top top' 'side main';
   align-items: start;
 }
-html[data-style='console'] .top {
+html[data-style='grid-os'] .top {
   grid-area: top;
   background: #000;
   backdrop-filter: none;
@@ -4077,7 +4077,7 @@ html[data-style='console'] .top {
   margin: 10px 12px 0 10px;
 }
 /* The inner curve of the elbow. */
-html[data-style='console'] .top::after {
+html[data-style='grid-os'] .top::after {
   content: '';
   position: absolute;
   left: 0;
@@ -4086,7 +4086,7 @@ html[data-style='console'] .top::after {
   height: 26px;
   background: radial-gradient(circle at 100% 0, transparent 25.5px, var(--accent) 26px);
 }
-html[data-style='console'] .brand h1 {
+html[data-style='grid-os'] .brand h1 {
   font-size: 30px;
   font-weight: 700;
   color: var(--accent);
@@ -4094,20 +4094,20 @@ html[data-style='console'] .brand h1 {
   letter-spacing: 0.03em;
   line-height: 1;
 }
-html[data-style='console'] .brand .sub {
+html[data-style='grid-os'] .brand .sub {
   color: var(--c-peri);
   text-transform: uppercase;
 }
-html[data-style='console'] .brand .logo:not(.custom) {
+html[data-style='grid-os'] .brand .logo:not(.custom) {
   display: none;
 }
-html[data-style='console'] .top .btn,
-html[data-style='console'] .top .badge,
-html[data-style='console'] .top .strip-item {
+html[data-style='grid-os'] .top .btn,
+html[data-style='grid-os'] .top .badge,
+html[data-style='grid-os'] .top .strip-item {
   border-radius: 0;
   text-transform: uppercase;
 }
-html[data-style='console'] .cside {
+html[data-style='grid-os'] .cside {
   grid-area: side;
   display: flex;
   flex-direction: column;
@@ -4118,13 +4118,13 @@ html[data-style='console'] .cside {
   height: calc(100dvh - 140px);
   min-height: 360px;
 }
-html[data-style='console'] .cside-cap {
+html[data-style='grid-os'] .cside-cap {
   height: 54px;
   flex: none;
   background: var(--c-peri);
   border-top-left-radius: var(--elbow);
 }
-html[data-style='console'] .cside a {
+html[data-style='grid-os'] .cside a {
   flex: none;
   height: 44px;
   display: flex;
@@ -4136,33 +4136,33 @@ html[data-style='console'] .cside a {
   text-transform: uppercase;
   font-size: 14px;
 }
-html[data-style='console'] .cside a:nth-of-type(1) {
+html[data-style='grid-os'] .cside a:nth-of-type(1) {
   background: var(--c-sky);
 }
-html[data-style='console'] .cside a:nth-of-type(2) {
+html[data-style='grid-os'] .cside a:nth-of-type(2) {
   background: var(--c-peri);
 }
-html[data-style='console'] .cside a:nth-of-type(3) {
+html[data-style='grid-os'] .cside a:nth-of-type(3) {
   background: var(--c-yellow);
 }
-html[data-style='console'] .cside a:nth-of-type(4) {
+html[data-style='grid-os'] .cside a:nth-of-type(4) {
   background: var(--c-lilac);
 }
-html[data-style='console'] .cside a:nth-of-type(5) {
+html[data-style='grid-os'] .cside a:nth-of-type(5) {
   background: var(--c-peach);
 }
-html[data-style='console'] .cside a:nth-of-type(6) {
+html[data-style='grid-os'] .cside a:nth-of-type(6) {
   background: var(--accent);
 }
-html[data-style='console'] .cside a:hover,
-html[data-style='console'] .cside a:focus-visible {
+html[data-style='grid-os'] .cside a:hover,
+html[data-style='grid-os'] .cside a:focus-visible {
   filter: brightness(1.15);
 }
-html[data-style='console'] .cside-fill {
+html[data-style='grid-os'] .cside-fill {
   flex: 1;
   background: var(--c-navy);
 }
-html[data-style='console'] main {
+html[data-style='grid-os'] main {
   grid-area: main;
   max-width: none;
   margin: 6px 12px 0 0;
@@ -4170,7 +4170,7 @@ html[data-style='console'] main {
   border-top: 10px solid var(--c-peri);
   position: relative;
 }
-html[data-style='console'] main::before {
+html[data-style='grid-os'] main::before {
   content: '';
   position: absolute;
   left: 0;
@@ -4180,7 +4180,7 @@ html[data-style='console'] main::before {
   background: radial-gradient(circle at 100% 100%, transparent 25.5px, var(--c-peri) 26px);
 }
 /* Cards: a colored bracket on the left and a title bar. Each kind of card has its color. */
-html[data-style='console'] .card {
+html[data-style='grid-os'] .card {
   --sec: var(--accent);
   background: transparent;
   border: 0;
@@ -4188,25 +4188,25 @@ html[data-style='console'] .card {
   border-radius: 18px 0 0 18px;
   padding: 0 0 6px 12px;
 }
-html[data-style='console'] .sec-watch {
+html[data-style='grid-os'] .sec-watch {
   --sec: var(--c-sky);
 }
-html[data-style='console'] .sec-server {
+html[data-style='grid-os'] .sec-server {
   --sec: var(--accent);
 }
-html[data-style='console'] .sec-download {
+html[data-style='grid-os'] .sec-download {
   --sec: var(--c-yellow);
 }
-html[data-style='console'] .sec-media {
+html[data-style='grid-os'] .sec-media {
   --sec: var(--c-peach);
 }
-html[data-style='console'] .sec-problem {
+html[data-style='grid-os'] .sec-problem {
   --sec: var(--c-lilac);
 }
-html[data-style='console'] .sec-review {
+html[data-style='grid-os'] .sec-review {
   --sec: var(--c-peri);
 }
-html[data-style='console'] .card > h2 {
+html[data-style='grid-os'] .card > h2 {
   background: var(--sec);
   color: #000;
   min-height: 24px;
@@ -4219,10 +4219,10 @@ html[data-style='console'] .card > h2 {
   font-weight: 600;
   letter-spacing: 0.05em;
 }
-html[data-style='console'] .card > h2 .kind-badge {
+html[data-style='grid-os'] .card > h2 .kind-badge {
   display: none;
 }
-html[data-style='console'] .card > h2 .count {
+html[data-style='grid-os'] .card > h2 .count {
   margin-left: auto;
   align-self: stretch;
   display: flex;
@@ -4235,152 +4235,152 @@ html[data-style='console'] .card > h2 .count {
   font-size: 13px;
   text-transform: uppercase;
 }
-html[data-style='console'] .card > h2 .count:empty {
+html[data-style='grid-os'] .card > h2 .count:empty {
   display: none;
 }
-html[data-style='console'] .card > h2 .roll-toggle {
+html[data-style='grid-os'] .card > h2 .roll-toggle {
   color: #000;
   padding: 0 10px;
 }
-html[data-style='console'] h3 {
+html[data-style='grid-os'] h3 {
   text-transform: uppercase;
   color: var(--c-peach);
   letter-spacing: 0.04em;
 }
 /* Headline numbers as colored pills. */
-html[data-style='console'] .kpi {
+html[data-style='grid-os'] .kpi {
   border: 0;
   border-radius: 26px;
   background: var(--c-sky);
   color: #000;
   padding: 10px 20px;
 }
-html[data-style='console'] .kpi:nth-child(6n + 2) {
+html[data-style='grid-os'] .kpi:nth-child(6n + 2) {
   background: var(--c-cream);
 }
-html[data-style='console'] .kpi:nth-child(6n + 3) {
+html[data-style='grid-os'] .kpi:nth-child(6n + 3) {
   background: var(--c-yellow);
 }
-html[data-style='console'] .kpi:nth-child(6n + 4) {
+html[data-style='grid-os'] .kpi:nth-child(6n + 4) {
   background: var(--c-peri);
 }
-html[data-style='console'] .kpi:nth-child(6n + 5) {
+html[data-style='grid-os'] .kpi:nth-child(6n + 5) {
   background: var(--c-peach);
 }
-html[data-style='console'] .kpi:nth-child(6n) {
+html[data-style='grid-os'] .kpi:nth-child(6n) {
   background: var(--c-lilac);
 }
-html[data-style='console'] .kpi,
-html[data-style='console'] .kpi * {
+html[data-style='grid-os'] .kpi,
+html[data-style='grid-os'] .kpi * {
   color: #000 !important;
 }
-html[data-style='console'] .kpi .label {
+html[data-style='grid-os'] .kpi .label {
   text-transform: uppercase;
   font-size: 13px;
 }
-html[data-style='console'] .kpi .value {
+html[data-style='grid-os'] .kpi .value {
   font-size: 30px;
   font-weight: 700;
 }
-html[data-style='console'] .kpi .bar {
+html[data-style='grid-os'] .kpi .bar {
   background: rgb(0 0 0 / 0.25);
 }
-html[data-style='console'] .kpi .bar > i {
+html[data-style='grid-os'] .kpi .bar > i {
   background: #000;
 }
 /* Segmented bars everywhere. */
-html[data-style='console'] .bar {
+html[data-style='grid-os'] .bar {
   height: 9px;
   border-radius: 0;
   -webkit-mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px);
   mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px);
 }
-html[data-style='console'] .bar > i {
+html[data-style='grid-os'] .bar > i {
   border-radius: 0;
 }
 /* Buttons, pills and inner panels lose their soft corners. */
-html[data-style='console'] .btn,
-html[data-style='console'] .badge,
-html[data-style='console'] .alert,
-html[data-style='console'] .nudge {
+html[data-style='grid-os'] .btn,
+html[data-style='grid-os'] .badge,
+html[data-style='grid-os'] .alert,
+html[data-style='grid-os'] .nudge {
   border-radius: 0;
   text-transform: uppercase;
 }
-html[data-style='console'] .alert,
-html[data-style='console'] .nudge {
+html[data-style='grid-os'] .alert,
+html[data-style='grid-os'] .nudge {
   background: #000;
   border: 0;
   border-left: 10px solid var(--c-lilac);
 }
 @media (max-width: 760px) {
-  html:root[data-style='console'] {
+  html:root[data-style='grid-os'] {
     --side: 36px;
     --elbow: 24px;
   }
-  html[data-style='console'] body {
+  html[data-style='grid-os'] body {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'top' 'main';
   }
-  html[data-style='console'] .cside {
+  html[data-style='grid-os'] .cside {
     display: none;
   }
-  html[data-style='console'] .top {
+  html[data-style='grid-os'] .top {
     padding-left: 18px;
   }
-  html[data-style='console'] main {
+  html[data-style='grid-os'] main {
     margin-left: 10px;
     border-left: 10px solid var(--c-peri);
     border-top-left-radius: 24px;
   }
-  html[data-style='console'] main::before {
+  html[data-style='grid-os'] main::before {
     display: none;
   }
 }
 
-/* Console TV mode: the same frame, smaller pieces and three columns of sections, so more fits
+/* GRID OS TV mode: the same frame, smaller pieces and three columns of sections, so more fits
    on a wall tablet. tv.js puts the cards into #tv-cols as three columns in this style. */
-html[data-style='console'] body.tv {
+html[data-style='grid-os'] body.tv {
   display: grid;
   grid-template-columns: var(--side) minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   height: 100dvh;
   font-size: 13px;
 }
-html[data-style='console'] body.tv .top {
+html[data-style='grid-os'] body.tv .top {
   padding: 6px 14px 6px 28px;
   border-bottom-width: 12px;
 }
-html[data-style='console'] body.tv .brand h1 {
+html[data-style='grid-os'] body.tv .brand h1 {
   font-size: 26px;
 }
-html[data-style='console'] body.tv .tv-clock {
+html[data-style='grid-os'] body.tv .tv-clock {
   font-size: 24px;
   font-weight: 700;
 }
-html[data-style='console'] body.tv .cside {
+html[data-style='grid-os'] body.tv .cside {
   position: static;
   height: auto;
   min-height: 0;
   align-self: stretch;
   margin-bottom: 10px;
 }
-html[data-style='console'] body.tv .cside a {
+html[data-style='grid-os'] body.tv .cside a {
   height: 36px;
   font-size: 12px;
 }
-html[data-style='console'] body.tv main {
+html[data-style='grid-os'] body.tv main {
   align-self: stretch;
   margin-bottom: 10px;
   padding: 10px 4px 0 22px;
   border-top-width: 8px;
 }
-html[data-style='console'] body.tv .dash {
+html[data-style='grid-os'] body.tv .dash {
   gap: 10px;
 }
-html[data-style='console'] body.tv .kpis {
+html[data-style='grid-os'] body.tv .kpis {
   gap: 8px;
 }
-html[data-style='console'] body.tv .kpi {
+html[data-style='grid-os'] body.tv .kpi {
   padding: 4px 14px;
   border-radius: 20px;
   display: flex;
@@ -4388,138 +4388,138 @@ html[data-style='console'] body.tv .kpi {
   justify-content: space-between;
   gap: 8px;
 }
-html[data-style='console'] body.tv .kpi .value {
+html[data-style='grid-os'] body.tv .kpi .value {
   font-size: 22px;
   margin: 0;
 }
-html[data-style='console'] body.tv .kpi .label {
+html[data-style='grid-os'] body.tv .kpi .label {
   font-size: 11px;
 }
-html[data-style='console'] body.tv .kpi .foot,
-html[data-style='console'] body.tv .kpi .bar {
+html[data-style='grid-os'] body.tv .kpi .foot,
+html[data-style='grid-os'] body.tv .kpi .bar {
   display: none;
 }
-html[data-style='console'] body.tv .dash > :not(.kpis, #tv-cols, .alerts) {
+html[data-style='grid-os'] body.tv .dash > :not(.kpis, #tv-cols, .alerts) {
   display: none !important;
 }
-html[data-style='console'] #tv-cols {
+html[data-style='grid-os'] #tv-cols {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
 }
-html[data-style='console'] .tv-col {
+html[data-style='grid-os'] .tv-col {
   gap: 10px;
 }
 /* In this style TV mode also shows the smaller cards the standard TV view leaves out. */
-html[data-style='console'] body.tv .tv-col > [data-tv-hide]:not([hidden], .collapsed, .user-off) {
+html[data-style='grid-os'] body.tv .tv-col > [data-tv-hide]:not([hidden], .collapsed, .user-off) {
   display: block !important;
 }
-html[data-style='console'] body.tv .card {
+html[data-style='grid-os'] body.tv .card {
   border-left-width: 8px;
   border-radius: 14px 0 0 14px;
   padding: 0 0 2px 9px;
 }
-html[data-style='console'] body.tv .card > h2 {
+html[data-style='grid-os'] body.tv .card > h2 {
   min-height: 19px;
   margin-bottom: 7px;
   font-size: 12px;
 }
-html[data-style='console'] body.tv .card > h2 .count {
+html[data-style='grid-os'] body.tv .card > h2 .count {
   font-size: 11px;
   padding: 0 9px;
   border-left-width: 5px;
 }
-html[data-style='console'] body.tv .bar {
+html[data-style='grid-os'] body.tv .bar {
   height: 7px;
 }
-html[data-style='console'] body.tv .streams {
+html[data-style='grid-os'] body.tv .streams {
   grid-template-columns: minmax(0, 1fr);
 }
-html[data-style='console'] body.tv #recent-card .posters,
-html[data-style='console'] body.tv #watch-card .chart-wrap,
-html[data-style='console'] body.tv #space-tabs {
+html[data-style='grid-os'] body.tv #recent-card .posters,
+html[data-style='grid-os'] body.tv #watch-card .chart-wrap,
+html[data-style='grid-os'] body.tv #space-tabs {
   display: none;
 }
 /* Inner tiles: flat, square and quiet, so the frame and brackets carry the look. */
-html[data-style='console'] .stream,
-html[data-style='console'] .svc,
-html[data-style='console'] .udisk,
-html[data-style='console'] .poster {
+html[data-style='grid-os'] .stream,
+html[data-style='grid-os'] .svc,
+html[data-style='grid-os'] .udisk,
+html[data-style='grid-os'] .poster {
   border-radius: 0;
   background: var(--surface-2);
 }
-html[data-style='console'] .chip {
+html[data-style='grid-os'] .chip {
   border-radius: 0;
 }
-/* Console TV: compact tiles and lists, so three columns of sections fit on a tablet. */
-html[data-style='console'] body.tv .kpi .label {
+/* GRID OS TV: compact tiles and lists, so three columns of sections fit on a tablet. */
+html[data-style='grid-os'] body.tv .kpi .label {
   flex: 1 1 auto;
   min-width: 0;
   line-height: 1.1;
 }
-html[data-style='console'] body.tv .kpi .value {
+html[data-style='grid-os'] body.tv .kpi .value {
   flex: none;
   font-size: 20px;
   overflow: visible;
 }
-html[data-style='console'] #tv-cols > .tv-col > .card {
+html[data-style='grid-os'] #tv-cols > .tv-col > .card {
   flex-shrink: 1;
   min-height: 56px;
 }
-html[data-style='console'] body.tv .stream {
+html[data-style='grid-os'] body.tv .stream {
   grid-template-columns: 36px minmax(0, 1fr);
   gap: 8px;
   padding: 6px 8px;
 }
-html[data-style='console'] body.tv .poster {
+html[data-style='grid-os'] body.tv .poster {
   width: 36px;
   height: 52px;
   font-size: 12px;
 }
-html[data-style='console'] body.tv .stream .chips {
+html[data-style='grid-os'] body.tv .stream .chips {
   display: none;
 }
-html[data-style='console'] body.tv .svc {
+html[data-style='grid-os'] body.tv .svc {
   padding: 4px 8px;
 }
-html[data-style='console'] body.tv .services {
+html[data-style='grid-os'] body.tv .services {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px 8px;
 }
-html[data-style='console'] body.tv .udisk {
+html[data-style='grid-os'] body.tv .udisk {
   padding: 5px 8px;
 }
-html[data-style='console'] body.tv .posters {
+html[data-style='grid-os'] body.tv .posters {
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 6px;
 }
-html[data-style='console'] body.tv .posters > :nth-child(n + 7),
-html[data-style='console'] body.tv .pcard figcaption {
+html[data-style='grid-os'] body.tv .posters > :nth-child(n + 7),
+html[data-style='grid-os'] body.tv .pcard figcaption {
   display: none;
 }
-html[data-style='console'] body.tv #events > :nth-child(n + 4),
-html[data-style='console'] body.tv #queue > :nth-child(n + 4),
-html[data-style='console'] body.tv #upcoming > :nth-child(n + 4),
-html[data-style='console'] body.tv #requests > :nth-child(n + 3) {
+html[data-style='grid-os'] body.tv #events > :nth-child(n + 4),
+html[data-style='grid-os'] body.tv #queue > :nth-child(n + 4),
+html[data-style='grid-os'] body.tv #upcoming > :nth-child(n + 4),
+html[data-style='grid-os'] body.tv #requests > :nth-child(n + 3) {
   display: none;
 }
-html[data-style='console'] #tv-cols > #tv-right > #downloads-card {
+html[data-style='grid-os'] #tv-cols > #tv-right > #downloads-card {
   flex-shrink: 0;
 }
-html[data-style='console'] #tv-cols > #tv-right > #indexers-card {
+html[data-style='grid-os'] #tv-cols > #tv-right > #indexers-card {
   flex-shrink: 4;
 }
-html[data-style='console'] .kpis {
+html[data-style='grid-os'] .kpis {
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
 }
 @media (max-width: 760px) {
-  html[data-style='console'] .brand h1 {
+  html[data-style='grid-os'] .brand h1 {
     font-size: 22px;
   }
-  html[data-style='console'] .top {
+  html[data-style='grid-os'] .top {
     padding: 8px 10px 8px 14px;
     gap: 8px;
   }
-  html[data-style='console'] .top-right {
+  html[data-style='grid-os'] .top-right {
     gap: 6px;
   }
 }

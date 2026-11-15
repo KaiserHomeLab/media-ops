@@ -13,9 +13,9 @@
 const crypto = require('node:crypto');
 
 const THEMES = ['auto', 'dark', 'light'];
-// standard: the usual cards. console: a black, framed starship-console look for the dashboard
+// standard: the usual cards. grid-os: a black, framed starship-console look for the dashboard
 // (always dark; the accent colors the frame). Only the dashboard page changes.
-const STYLES = ['standard', 'console'];
+const STYLES = ['standard', 'grid-os'];
 // dark/light: the shades in public/style.css (a test checks they match), for the swatches.
 const ACCENTS = [
   { id: 'amber', label: 'Plex amber', dark: '#e5a00d', light: '#8f6200' },
@@ -110,7 +110,7 @@ function renderPage(html, cfg, page) {
     theme !== 'auto' && `data-theme="${theme}"`,
     a.accent !== 'amber' && `data-accent="${a.accent}"`,
     page === 'dashboard' && !a.liveStrip && 'data-strip="off"',
-    page === 'dashboard' && a.style === 'console' && 'data-style="console"',
+    page === 'dashboard' && a.style === 'grid-os' && 'data-style="grid-os"',
   ]
     .filter(Boolean)
     .join(' ');

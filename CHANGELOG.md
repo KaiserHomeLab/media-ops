@@ -11,12 +11,12 @@ To stay on one version instead of `latest`, use a version tag such as
 
 ### Added
 
-- Settings → Appearance → **Dashboard style: Console**. A black, framed starship-console look
+- Settings → Appearance → **Dashboard style: GRID OS**. A black, framed starship-console look
   for the dashboard: a curved frame and a side panel that jumps to each section, tall condensed
   lettering, each card as a colored bracket with a title bar, headline numbers as pills and
   segmented bars. It is always dark, and your accent color paints the frame. Standard stays
   the default.
-- TV mode in the Console style has three columns of smaller sections, so it also shows recently
+- TV mode in the GRID OS style has three columns of smaller sections, so it also shows recently
   added, watch stats, trends, coming up, requests and indexer limits on one wall-tablet screen.
 
 ## [1.20.1] - 2026-11-04

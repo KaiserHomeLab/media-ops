@@ -600,15 +600,15 @@ test('appearance: settings checked, logo must be a real PNG/JPEG/WebP, pages get
     /data-strip/,
     'only the dashboard has the strip',
   );
-  const consoleCfg = { appearance: { style: 'console' } };
-  assert.match(appearance.renderPage(html, consoleCfg, 'dashboard'), /<html lang="en" data-style="console">/);
+  const gridOsCfg = { appearance: { style: 'grid-os' } };
+  assert.match(appearance.renderPage(html, gridOsCfg, 'dashboard'), /<html lang="en" data-style="grid-os">/);
   for (const other of ['settings', 'status'])
     assert.doesNotMatch(
-      appearance.renderPage(html, consoleCfg, other),
+      appearance.renderPage(html, gridOsCfg, other),
       /data-style/,
-      'only the dashboard has the console style',
+      'only the dashboard has the GRID OS style',
     );
-  assert.equal(appearance.clean({ style: 'console' }, null).style, 'console');
+  assert.equal(appearance.clean({ style: 'grid-os' }, null).style, 'grid-os');
   assert.equal(appearance.clean({ style: 'neon' }, null).style, 'standard');
   assert.equal(
     appearance.renderPage(html, {}, 'dashboard'),

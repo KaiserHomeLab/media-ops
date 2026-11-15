@@ -4018,3 +4018,508 @@ pre.code {
 .ev-log[open] > summary {
   margin-bottom: 6px;
 }
+
+/* ------------------------------------------------------------------ Console style
+   Settings → Appearance → Dashboard style: Console. A black, framed starship-console look:
+   an elbowed frame and side panel, tall condensed lettering (Antonio, public/fonts), cards
+   as colored brackets with a title bar, pill-shaped numbers and segmented bars. Always dark;
+   the accent colors the frame. Only the dashboard gets data-style="console". */
+@font-face {
+  font-family: 'Antonio';
+  src: url('fonts/Antonio.ttf') format('truetype');
+  font-weight: 100 700;
+  font-style: normal;
+  font-display: swap;
+}
+.cside {
+  display: none;
+}
+html:root[data-style='console'] {
+  color-scheme: dark;
+  --bg: #000;
+  --surface-1: #000;
+  --surface-2: #0e0b18;
+  --line: #2b2546;
+  --track: #2b2546;
+  --text-primary: #f4ebdd;
+  --text-secondary: #d8cdbd;
+  --text-muted: #a99f92;
+  --accent: var(--accent-dark);
+  --on-accent: #000;
+  --c-lilac: #c69cf0;
+  --c-peri: #8f9cff;
+  --c-sky: #5fb7ff;
+  --c-peach: #ffc98f;
+  --c-yellow: #e8d36a;
+  --c-navy: #3f5bd9;
+  --c-cream: #f4ebdd;
+  --sans: 'Antonio', 'Arial Narrow', sans-serif;
+  --mono: 'Antonio', 'Arial Narrow', sans-serif;
+  --side: 150px;
+  --elbow: 46px;
+}
+html[data-style='console'] body {
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  display: grid;
+  grid-template-columns: var(--side) minmax(0, 1fr);
+  grid-template-areas: 'top top' 'side main';
+  align-items: start;
+}
+html[data-style='console'] .top {
+  grid-area: top;
+  background: #000;
+  backdrop-filter: none;
+  border-bottom: 16px solid var(--accent);
+  border-left: var(--side) solid var(--accent);
+  border-bottom-left-radius: var(--elbow);
+  padding: 10px 16px 10px 30px;
+  margin: 10px 12px 0 10px;
+}
+/* The inner curve of the elbow. */
+html[data-style='console'] .top::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 26px;
+  height: 26px;
+  background: radial-gradient(circle at 100% 0, transparent 25.5px, var(--accent) 26px);
+}
+html[data-style='console'] .brand h1 {
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  line-height: 1;
+}
+html[data-style='console'] .brand .sub {
+  color: var(--c-peri);
+  text-transform: uppercase;
+}
+html[data-style='console'] .brand .logo:not(.custom) {
+  display: none;
+}
+html[data-style='console'] .top .btn,
+html[data-style='console'] .top .badge,
+html[data-style='console'] .top .strip-item {
+  border-radius: 0;
+  text-transform: uppercase;
+}
+html[data-style='console'] .cside {
+  grid-area: side;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0 0 10px;
+  position: sticky;
+  top: 6px;
+  height: calc(100dvh - 140px);
+  min-height: 360px;
+}
+html[data-style='console'] .cside-cap {
+  height: 54px;
+  flex: none;
+  background: var(--c-peri);
+  border-top-left-radius: var(--elbow);
+}
+html[data-style='console'] .cside a {
+  flex: none;
+  height: 44px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 0 10px 4px 0;
+  color: #000;
+  text-decoration: none;
+  text-transform: uppercase;
+  font-size: 14px;
+}
+html[data-style='console'] .cside a:nth-of-type(1) {
+  background: var(--c-sky);
+}
+html[data-style='console'] .cside a:nth-of-type(2) {
+  background: var(--c-peri);
+}
+html[data-style='console'] .cside a:nth-of-type(3) {
+  background: var(--c-yellow);
+}
+html[data-style='console'] .cside a:nth-of-type(4) {
+  background: var(--c-lilac);
+}
+html[data-style='console'] .cside a:nth-of-type(5) {
+  background: var(--c-peach);
+}
+html[data-style='console'] .cside a:nth-of-type(6) {
+  background: var(--accent);
+}
+html[data-style='console'] .cside a:hover,
+html[data-style='console'] .cside a:focus-visible {
+  filter: brightness(1.15);
+}
+html[data-style='console'] .cside-fill {
+  flex: 1;
+  background: var(--c-navy);
+}
+html[data-style='console'] main {
+  grid-area: main;
+  max-width: none;
+  margin: 6px 12px 0 0;
+  padding: 18px 8px 40px 26px;
+  border-top: 10px solid var(--c-peri);
+  position: relative;
+}
+html[data-style='console'] main::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 26px;
+  height: 26px;
+  background: radial-gradient(circle at 100% 100%, transparent 25.5px, var(--c-peri) 26px);
+}
+/* Cards: a colored bracket on the left and a title bar. Each kind of card has its color. */
+html[data-style='console'] .card {
+  --sec: var(--accent);
+  background: transparent;
+  border: 0;
+  border-left: 10px solid var(--sec);
+  border-radius: 18px 0 0 18px;
+  padding: 0 0 6px 12px;
+}
+html[data-style='console'] .sec-watch {
+  --sec: var(--c-sky);
+}
+html[data-style='console'] .sec-server {
+  --sec: var(--accent);
+}
+html[data-style='console'] .sec-download {
+  --sec: var(--c-yellow);
+}
+html[data-style='console'] .sec-media {
+  --sec: var(--c-peach);
+}
+html[data-style='console'] .sec-problem {
+  --sec: var(--c-lilac);
+}
+html[data-style='console'] .sec-review {
+  --sec: var(--c-peri);
+}
+html[data-style='console'] .card > h2 {
+  background: var(--sec);
+  color: #000;
+  min-height: 24px;
+  margin: 0 0 12px;
+  padding: 0 0 0 10px;
+  border-radius: 0 12px 12px 0;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+html[data-style='console'] .card > h2 .kind-badge {
+  display: none;
+}
+html[data-style='console'] .card > h2 .count {
+  margin-left: auto;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  border-left: 6px solid #000;
+  border-radius: 0 12px 12px 0;
+  background: var(--c-cream);
+  color: #000;
+  font-size: 13px;
+  text-transform: uppercase;
+}
+html[data-style='console'] .card > h2 .count:empty {
+  display: none;
+}
+html[data-style='console'] .card > h2 .roll-toggle {
+  color: #000;
+  padding: 0 10px;
+}
+html[data-style='console'] h3 {
+  text-transform: uppercase;
+  color: var(--c-peach);
+  letter-spacing: 0.04em;
+}
+/* Headline numbers as colored pills. */
+html[data-style='console'] .kpi {
+  border: 0;
+  border-radius: 26px;
+  background: var(--c-sky);
+  color: #000;
+  padding: 10px 20px;
+}
+html[data-style='console'] .kpi:nth-child(6n + 2) {
+  background: var(--c-cream);
+}
+html[data-style='console'] .kpi:nth-child(6n + 3) {
+  background: var(--c-yellow);
+}
+html[data-style='console'] .kpi:nth-child(6n + 4) {
+  background: var(--c-peri);
+}
+html[data-style='console'] .kpi:nth-child(6n + 5) {
+  background: var(--c-peach);
+}
+html[data-style='console'] .kpi:nth-child(6n) {
+  background: var(--c-lilac);
+}
+html[data-style='console'] .kpi,
+html[data-style='console'] .kpi * {
+  color: #000 !important;
+}
+html[data-style='console'] .kpi .label {
+  text-transform: uppercase;
+  font-size: 13px;
+}
+html[data-style='console'] .kpi .value {
+  font-size: 30px;
+  font-weight: 700;
+}
+html[data-style='console'] .kpi .bar {
+  background: rgb(0 0 0 / 0.25);
+}
+html[data-style='console'] .kpi .bar > i {
+  background: #000;
+}
+/* Segmented bars everywhere. */
+html[data-style='console'] .bar {
+  height: 9px;
+  border-radius: 0;
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px);
+  mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px);
+}
+html[data-style='console'] .bar > i {
+  border-radius: 0;
+}
+/* Buttons, pills and inner panels lose their soft corners. */
+html[data-style='console'] .btn,
+html[data-style='console'] .badge,
+html[data-style='console'] .alert,
+html[data-style='console'] .nudge {
+  border-radius: 0;
+  text-transform: uppercase;
+}
+html[data-style='console'] .alert,
+html[data-style='console'] .nudge {
+  background: #000;
+  border: 0;
+  border-left: 10px solid var(--c-lilac);
+}
+@media (max-width: 760px) {
+  html:root[data-style='console'] {
+    --side: 36px;
+    --elbow: 24px;
+  }
+  html[data-style='console'] body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'top' 'main';
+  }
+  html[data-style='console'] .cside {
+    display: none;
+  }
+  html[data-style='console'] .top {
+    padding-left: 18px;
+  }
+  html[data-style='console'] main {
+    margin-left: 10px;
+    border-left: 10px solid var(--c-peri);
+    border-top-left-radius: 24px;
+  }
+  html[data-style='console'] main::before {
+    display: none;
+  }
+}
+
+/* Console TV mode: the same frame, smaller pieces and three columns of sections, so more fits
+   on a wall tablet. tv.js puts the cards into #tv-cols as three columns in this style. */
+html[data-style='console'] body.tv {
+  display: grid;
+  grid-template-columns: var(--side) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
+  font-size: 13px;
+}
+html[data-style='console'] body.tv .top {
+  padding: 6px 14px 6px 28px;
+  border-bottom-width: 12px;
+}
+html[data-style='console'] body.tv .brand h1 {
+  font-size: 26px;
+}
+html[data-style='console'] body.tv .tv-clock {
+  font-size: 24px;
+  font-weight: 700;
+}
+html[data-style='console'] body.tv .cside {
+  position: static;
+  height: auto;
+  min-height: 0;
+  align-self: stretch;
+  margin-bottom: 10px;
+}
+html[data-style='console'] body.tv .cside a {
+  height: 36px;
+  font-size: 12px;
+}
+html[data-style='console'] body.tv main {
+  align-self: stretch;
+  margin-bottom: 10px;
+  padding: 10px 4px 0 22px;
+  border-top-width: 8px;
+}
+html[data-style='console'] body.tv .dash {
+  gap: 10px;
+}
+html[data-style='console'] body.tv .kpis {
+  gap: 8px;
+}
+html[data-style='console'] body.tv .kpi {
+  padding: 4px 14px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+html[data-style='console'] body.tv .kpi .value {
+  font-size: 22px;
+  margin: 0;
+}
+html[data-style='console'] body.tv .kpi .label {
+  font-size: 11px;
+}
+html[data-style='console'] body.tv .kpi .foot,
+html[data-style='console'] body.tv .kpi .bar {
+  display: none;
+}
+html[data-style='console'] body.tv .dash > :not(.kpis, #tv-cols, .alerts) {
+  display: none !important;
+}
+html[data-style='console'] #tv-cols {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+html[data-style='console'] .tv-col {
+  gap: 10px;
+}
+/* In this style TV mode also shows the smaller cards the standard TV view leaves out. */
+html[data-style='console'] body.tv .tv-col > [data-tv-hide]:not([hidden], .collapsed, .user-off) {
+  display: block !important;
+}
+html[data-style='console'] body.tv .card {
+  border-left-width: 8px;
+  border-radius: 14px 0 0 14px;
+  padding: 0 0 2px 9px;
+}
+html[data-style='console'] body.tv .card > h2 {
+  min-height: 19px;
+  margin-bottom: 7px;
+  font-size: 12px;
+}
+html[data-style='console'] body.tv .card > h2 .count {
+  font-size: 11px;
+  padding: 0 9px;
+  border-left-width: 5px;
+}
+html[data-style='console'] body.tv .bar {
+  height: 7px;
+}
+html[data-style='console'] body.tv .streams {
+  grid-template-columns: minmax(0, 1fr);
+}
+html[data-style='console'] body.tv #recent-card .posters,
+html[data-style='console'] body.tv #watch-card .chart-wrap,
+html[data-style='console'] body.tv #space-tabs {
+  display: none;
+}
+/* Inner tiles: flat, square and quiet, so the frame and brackets carry the look. */
+html[data-style='console'] .stream,
+html[data-style='console'] .svc,
+html[data-style='console'] .udisk,
+html[data-style='console'] .poster {
+  border-radius: 0;
+  background: var(--surface-2);
+}
+html[data-style='console'] .chip {
+  border-radius: 0;
+}
+/* Console TV: compact tiles and lists, so three columns of sections fit on a tablet. */
+html[data-style='console'] body.tv .kpi .label {
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 1.1;
+}
+html[data-style='console'] body.tv .kpi .value {
+  flex: none;
+  font-size: 20px;
+  overflow: visible;
+}
+html[data-style='console'] #tv-cols > .tv-col > .card {
+  flex-shrink: 1;
+  min-height: 56px;
+}
+html[data-style='console'] body.tv .stream {
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 8px;
+  padding: 6px 8px;
+}
+html[data-style='console'] body.tv .poster {
+  width: 36px;
+  height: 52px;
+  font-size: 12px;
+}
+html[data-style='console'] body.tv .stream .chips {
+  display: none;
+}
+html[data-style='console'] body.tv .svc {
+  padding: 4px 8px;
+}
+html[data-style='console'] body.tv .services {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 8px;
+}
+html[data-style='console'] body.tv .udisk {
+  padding: 5px 8px;
+}
+html[data-style='console'] body.tv .posters {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+html[data-style='console'] body.tv .posters > :nth-child(n + 7),
+html[data-style='console'] body.tv .pcard figcaption {
+  display: none;
+}
+html[data-style='console'] body.tv #events > :nth-child(n + 4),
+html[data-style='console'] body.tv #queue > :nth-child(n + 4),
+html[data-style='console'] body.tv #upcoming > :nth-child(n + 4),
+html[data-style='console'] body.tv #requests > :nth-child(n + 3) {
+  display: none;
+}
+html[data-style='console'] #tv-cols > #tv-right > #downloads-card {
+  flex-shrink: 0;
+}
+html[data-style='console'] #tv-cols > #tv-right > #indexers-card {
+  flex-shrink: 4;
+}
+html[data-style='console'] .kpis {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+@media (max-width: 760px) {
+  html[data-style='console'] .brand h1 {
+    font-size: 22px;
+  }
+  html[data-style='console'] .top {
+    padding: 8px 10px 8px 14px;
+    gap: 8px;
+  }
+  html[data-style='console'] .top-right {
+    gap: 6px;
+  }
+}

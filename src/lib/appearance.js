@@ -13,6 +13,9 @@
 const crypto = require('node:crypto');
 
 const THEMES = ['auto', 'dark', 'light'];
+// standard: the usual cards. console: a black, framed starship-console look for the dashboard
+// (always dark; the accent colors the frame). Only the dashboard page changes.
+const STYLES = ['standard', 'console'];
 // dark/light: the shades in public/style.css (a test checks they match), for the swatches.
 const ACCENTS = [
   { id: 'amber', label: 'Plex amber', dark: '#e5a00d', light: '#8f6200' },
@@ -42,6 +45,7 @@ function settingsOf(cfg) {
   const a = cfg.appearance || {};
   return {
     theme: pick(a.theme, THEMES, 'auto'),
+    style: pick(a.style, STYLES, 'standard'),
     accent: pick(
       a.accent,
       ACCENTS.map(x => x.id),
@@ -62,6 +66,7 @@ function clean(input, current) {
   if (/[<>]/.test(title)) throw new Error("Title can't contain < or >");
   return {
     theme: pick(input?.theme, THEMES, 'auto'),
+    style: pick(input?.style, STYLES, 'standard'),
     accent: pick(
       input?.accent,
       ACCENTS.map(x => x.id),
@@ -105,6 +110,7 @@ function renderPage(html, cfg, page) {
     theme !== 'auto' && `data-theme="${theme}"`,
     a.accent !== 'amber' && `data-accent="${a.accent}"`,
     page === 'dashboard' && !a.liveStrip && 'data-strip="off"',
+    page === 'dashboard' && a.style === 'console' && 'data-style="console"',
   ]
     .filter(Boolean)
     .join(' ');
@@ -127,4 +133,4 @@ function renderPage(html, cfg, page) {
 /** @param {any} cfg */
 const pageKey = cfg => JSON.stringify(settingsOf(cfg));
 
-module.exports = { ACCENTS, settingsOf, clean, logoFrom, renderPage, pageKey };
+module.exports = { ACCENTS, STYLES, settingsOf, clean, logoFrom, renderPage, pageKey };

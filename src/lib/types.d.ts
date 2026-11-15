@@ -77,6 +77,7 @@ export interface Config {
     accent: string;
     title: string;
     statusTheme: string;
+    style: string;
     liveStrip?: boolean;
     logo: { type: string; data: string; hash: string } | null;
   } | null;

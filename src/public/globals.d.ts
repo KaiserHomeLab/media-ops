@@ -141,6 +141,7 @@ interface SettingsPayload {
     accent: string;
     title: string;
     statusTheme: string;
+    style: string;
     liveStrip: boolean;
     logo: { type: string; hash: string } | null;
   };

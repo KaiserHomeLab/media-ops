@@ -30,19 +30,32 @@ export function setTvMode(on) {
 // cut off rather than scrolled.
 const TV_LEFT = ['now-playing', 'map-card'];
 const TV_RIGHT = ['services-card', 'events-card', 'downloads-card', 'unraid-card', 'truenas-card'];
+// The Console style (Settings → Appearance) uses smaller pieces, so its TV mode has three
+// columns and also shows recently added, watch stats, trends, coming up, requests and indexers.
+/** @type {[string[], string][]} */
+const CONSOLE_COLS = [
+  [['now-playing', 'recent-card', 'watch-card'], 'tv-left'],
+  [['unraid-card', 'truenas-card', 'services-card', 'trends-card'], 'tv-mid'],
+  [['downloads-card', 'upcoming-card', 'requests-card', 'events-card', 'indexers-card'], 'tv-right'],
+];
 /** @type {[Comment, HTMLElement][]} */
 const tvHomes = [];
 /** @param {boolean} on */
 function tvLayout(on) {
   if (on && !tvHomes.length) {
+    const isConsole = document.documentElement.dataset.style === 'console';
+    /** @type {[string[], string][]} */
+    const layout = isConsole
+      ? CONSOLE_COLS
+      : [
+          [TV_LEFT, 'tv-left'],
+          [TV_RIGHT, 'tv-right'],
+        ];
     const cols = document.createElement('div');
     cols.id = 'tv-cols';
-    cols.innerHTML = '<div class="tv-col" id="tv-left"></div><div class="tv-col" id="tv-right"></div>';
+    cols.innerHTML = layout.map(([, id]) => `<div class="tv-col" id="${id}"></div>`).join('');
     $('kpis').after(cols);
-    for (const [ids, col] of /** @type {[string[], string][]} */ ([
-      [TV_LEFT, 'tv-left'],
-      [TV_RIGHT, 'tv-right'],
-    ]))
+    for (const [ids, col] of layout)
       for (const id of ids) {
         const el = $(id);
         const home = document.createComment(id);

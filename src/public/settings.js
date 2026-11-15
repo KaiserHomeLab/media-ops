@@ -1101,6 +1101,7 @@ function renderAppearance() {
   const f = $form('appearance-form');
   /** @type {HTMLInputElement} */ (f.querySelector(`[name=theme][value="${a.theme}"]`)).checked = true;
   /** @type {HTMLInputElement} */ (f.querySelector(`[name=statusTheme][value="${a.statusTheme}"]`)).checked = true;
+  /** @type {HTMLInputElement} */ (f.querySelector(`[name=style][value="${a.style}"]`)).checked = true;
   field(f, 'title').value = a.title;
   f.liveStrip.checked = a.liveStrip;
   $('accent-swatches').innerHTML = S.accents
@@ -1148,6 +1149,8 @@ $form('appearance-form').addEventListener('submit', async e => {
         accent: f.accent.value,
         title: field(f, 'title').value,
         statusTheme: f.statusTheme.value,
+        // Not f.style: on a form that is its CSS style, not the radio group.
+        style: /** @type {RadioNodeList} */ (f.elements.namedItem('style')).value,
         liveStrip: f.liveStrip.checked,
       },
     });

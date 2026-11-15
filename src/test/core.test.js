@@ -553,6 +553,7 @@ test('appearance: settings checked, logo must be a real PNG/JPEG/WebP, pages get
   const appearance = require('../lib/appearance');
   assert.deepEqual(appearance.settingsOf({}), {
     theme: 'auto',
+    style: 'standard',
     accent: 'amber',
     title: '',
     statusTheme: 'auto',
@@ -561,6 +562,7 @@ test('appearance: settings checked, logo must be a real PNG/JPEG/WebP, pages get
   });
   assert.deepEqual(appearance.clean({ theme: 'neon', accent: 'pink', title: ' Home ', statusTheme: 'light' }, null), {
     theme: 'auto',
+    style: 'standard',
     accent: 'amber',
     title: 'Home',
     statusTheme: 'light',
@@ -598,6 +600,16 @@ test('appearance: settings checked, logo must be a real PNG/JPEG/WebP, pages get
     /data-strip/,
     'only the dashboard has the strip',
   );
+  const consoleCfg = { appearance: { style: 'console' } };
+  assert.match(appearance.renderPage(html, consoleCfg, 'dashboard'), /<html lang="en" data-style="console">/);
+  for (const other of ['settings', 'status'])
+    assert.doesNotMatch(
+      appearance.renderPage(html, consoleCfg, other),
+      /data-style/,
+      'only the dashboard has the console style',
+    );
+  assert.equal(appearance.clean({ style: 'console' }, null).style, 'console');
+  assert.equal(appearance.clean({ style: 'neon' }, null).style, 'standard');
   assert.equal(
     appearance.renderPage(html, {}, 'dashboard'),
     html.replace('<!--brand-logo-->', ''),

@@ -12,20 +12,25 @@ const config = require('../lib/config');
 const { localDisks } = require('../lib/host');
 const poll = require('../lib/poll');
 
-// statfs on HUNG never answers, like a dead NFS or SMB mount.
+// statfs on HUNG never answers, like a dead NFS or SMB mount. A real one holds a thread-pool
+// request open, which keeps Node's event loop alive; the interval stands in for that.
 const HUNG = '/mnt/dead-nfs';
 const realStatfs = fs.promises.statfs;
 let hungCalls = 0;
+/** @type {NodeJS.Timeout[]} */
+const held = [];
 fs.promises.statfs = /** @type {any} */ (
   (/** @type {string} */ p, /** @type {any} */ o) => {
     if (p !== HUNG) return realStatfs(p, o);
     hungCalls++;
+    held.push(setInterval(() => {}, 1000));
     return new Promise(() => {});
   }
 );
 after(() => {
   fs.promises.statfs = realStatfs;
   poll.stopMonitor();
+  for (const h of held) clearInterval(h);
 });
 // Nothing that reaches out: no apps, no Docker, no update check.
 config.save({ openByChoice: true, services: [], docker: { socket: '' }, checkUpdates: false, paths: [HUNG] });

@@ -1,9 +1,11 @@
 # Weekly update PRs, grouped so each ecosystem is one PR. Every PR runs the full CI.
+# They target box/wip, where work happens; main only gets released work.
 version: 2
 updates:
   # The pinned GitHub Actions in .github/workflows
   - package-ecosystem: github-actions
     directory: /
+    target-branch: box/wip
     schedule:
       interval: weekly
     groups:
@@ -15,6 +17,7 @@ updates:
   # The base image (pinned to a digest in the Dockerfile)
   - package-ecosystem: docker
     directory: /src
+    target-branch: box/wip
     schedule:
       interval: weekly
     commit-message:
@@ -23,6 +26,7 @@ updates:
   # Development tools only (ESLint, Prettier); the app has no runtime dependencies
   - package-ecosystem: npm
     directory: /src
+    target-branch: box/wip
     schedule:
       interval: weekly
     groups:

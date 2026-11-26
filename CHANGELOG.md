@@ -25,6 +25,9 @@ To stay on one version instead of `latest`, use a version tag such as
   `TRUST_PROXY=cloudflare`.**
 - Security: many wrong passwords sent at the same moment no longer all get checked. Guesses still
   being checked count toward the 10-try lockout, so a burst gets 10 tries at most.
+- A power cut right after the history was saved can no longer leave it empty: `history.json`
+  is flushed to the disk before it replaces the old one. A damaged file is moved aside to
+  `history.json.corrupt` instead of being overwritten by the next save.
 
 ## [1.20.1] - 2026-11-04
 

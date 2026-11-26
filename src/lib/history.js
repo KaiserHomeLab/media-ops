@@ -29,21 +29,44 @@ const FILE = path.join(path.dirname(config.FILE), 'history.json');
 let h = { v: 1, uptime: {}, metrics: [], daily: {}, disks: {}, meta: {} };
 let dirty = false;
 
+// An unreadable file (cut short by a power loss, say) is moved aside to history.json.corrupt
+// rather than overwritten by the next save, so it can still be looked at or recovered.
 function load() {
+  let text;
   try {
-    const saved = JSON.parse(fs.readFileSync(FILE, 'utf8'));
-    if (saved.v === 1) h = { ...h, ...saved };
+    text = fs.readFileSync(FILE, 'utf8');
   } catch (e) {
     if (e.code !== 'ENOENT') console.error(`Could not read ${FILE}: ${e.message} — starting fresh history.`);
+    return;
+  }
+  try {
+    const saved = JSON.parse(text);
+    if (saved.v === 1) h = { ...h, ...saved };
+  } catch (e) {
+    try {
+      fs.renameSync(FILE, `${FILE}.corrupt`);
+      console.error(`${FILE} is damaged (${e.message}): moved to ${FILE}.corrupt, starting fresh history.`);
+    } catch (moveErr) {
+      console.error(`${FILE} is damaged (${e.message}) and couldn't be moved aside: ${moveErr.message}.`);
+    }
   }
 }
 
+// Written to a temp file, flushed to the disk, then renamed over the old one: after a power
+// loss the file is either the old one or the new one, never an empty one.
 function save() {
   if (!dirty) return;
+  const tmp = `${FILE}.tmp`;
   try {
     fs.mkdirSync(path.dirname(FILE), { recursive: true });
-    fs.writeFileSync(`${FILE}.tmp`, JSON.stringify(h), { mode: 0o600 });
-    fs.renameSync(`${FILE}.tmp`, FILE);
+    const fd = fs.openSync(tmp, 'w', 0o600);
+    try {
+      fs.writeSync(fd, JSON.stringify(h));
+      fs.fsyncSync(fd);
+    } finally {
+      fs.closeSync(fd);
+    }
+    fs.renameSync(tmp, FILE);
     dirty = false;
   } catch (e) {
     console.error(`Could not save ${FILE}: ${e.message}`);

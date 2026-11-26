@@ -145,6 +145,30 @@ test('history: uptime cells and disk forecast', () => {
   assert.equal(history.forecast('/nope').status, 'collecting');
 });
 
+test('history: saved through fsync before the rename; a damaged file is moved aside, never overwritten', () => {
+  const file = history.FILE;
+  const realFsync = fs.fsyncSync;
+  let synced = 0;
+  fs.fsyncSync = fd => {
+    synced++;
+    return realFsync(fd);
+  };
+  try {
+    fs.writeFileSync(file, ''); // what a power cut right after the rename can leave
+    history.load();
+    assert.equal(fs.readFileSync(`${file}.corrupt`, 'utf8'), '', 'the damaged file is kept');
+    assert.ok(!fs.existsSync(file));
+    history.record({ services: [{ id: 's', up: true }], disks: [] });
+    history.save();
+    assert.equal(synced, 1, 'flushed to the disk before it replaces the old file');
+    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).v, 1);
+    assert.equal(fs.readFileSync(`${file}.corrupt`, 'utf8'), '', 'still there after the next save');
+  } finally {
+    fs.fsyncSync = realFsync;
+    fs.rmSync(`${file}.corrupt`, { force: true });
+  }
+});
+
 test('geo: remote viewers located via plex.tv, private IPs never looked up, IPs stripped', async () => {
   const results = [
     {

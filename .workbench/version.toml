@@ -1,0 +1,4 @@
+# The Workbench reads the version from here (its version files are Python or pyproject only).
+# Keep it equal to src/package.json; the release test "Version file" checks that.
+[project]
+version = "1.20.1"

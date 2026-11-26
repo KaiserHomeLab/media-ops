@@ -123,7 +123,12 @@ async function overview() {
   const raw = DEMO ? demo.overview(hostStats()) : await polled();
   const cfg = config.load();
   const { events, changed } = feed.apply(eventsOf(raw), raw.services, cfg.dismissed);
-  if (changed) config.update(c => ({ ...c, dismissed: changed }));
+  if (changed)
+    try {
+      config.update(c => ({ ...c, dismissed: changed }));
+    } catch (e) {
+      if (e.code !== 'CONFIG_DAMAGED') throw e; // saved once Settings' notice is confirmed
+    }
   const services = /** @type {import('./types').Polled[]} */ (raw.services).map(s => ({
     ...s,
     actions: actions.capabilities(s.kind, s.name),

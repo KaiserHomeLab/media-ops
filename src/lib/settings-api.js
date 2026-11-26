@@ -117,6 +117,13 @@ function forgot(req, res) {
   return r.ok ? send(res, 200, { ok: true, file: r.file }) : send(res, 400, { error: r.error });
 }
 
+// config.json couldn't be read at startup: the Owner has seen the notice and goes on (see lib/config.js).
+/** @param {Req} req @param {Res} res */
+function confirmDamaged(req, res) {
+  config.acknowledgeDamaged();
+  return send(res, 200, { ok: true });
+}
+
 // ---------------------------------------------------------------- first password (setup)
 // Until there's a password (and it wasn't removed on purpose), the only way in: the setup code
 // from the log, plus the password to set.
@@ -133,6 +140,8 @@ async function setup(req, res) {
   const pw = String(password ?? '');
   if (pw.length < 8) return send(res, 400, { error: 'Use at least 8 characters' });
   if (pw.length > 1024) return send(res, 400, { error: 'Use at most 1024 characters' });
+  // Before the code is used up: it couldn't be saved anyway (lib/config.js).
+  config.assertWritable();
   const err = recovery.setup.verify(code);
   if (err) {
     await wrongAnswer(req);
@@ -926,6 +935,9 @@ const ROUTE_LIST = [
   ['POST', '/setup', setup, { open: true, guessable: true }],
   ['POST', '/reset', reset, { open: true, guessable: true }],
   ['POST', '/logout', logout, { open: true }],
+  // Open: with a damaged config.json there is no password yet, and confirming only lets saves go on.
+  ['GET', '/config-damaged', (req, res) => send(res, 200, { damaged: config.damagedInfo() }), { open: true }],
+  ['POST', '/config-damaged/ack', confirmDamaged, { open: true }],
   ['PUT', '/password', changePassword, { guessable: true }],
   ['PUT', '/security', saveSecurity],
   ['GET', '', (req, res) => send(res, 200, settingsPayload(req))],

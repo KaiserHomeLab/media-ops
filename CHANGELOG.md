@@ -28,6 +28,10 @@ To stay on one version instead of `latest`, use a version tag such as
 - A power cut right after the history was saved can no longer leave it empty: `history.json`
   is flushed to the disk before it replaces the old one. A damaged file is moved aside to
   `history.json.corrupt` instead of being overwritten by the next save.
+- A `config.json` that can't be read when Media Ops starts is no longer replaced by empty
+  settings at the first save. A file that doesn't parse is kept as `config.json.corrupt-<time>`,
+  Settings shows a notice at the top, and nothing is saved until you choose: fix the file and
+  restart, or **Start over with empty settings** (then restore a backup if you have one).
 
 ### Changed
 

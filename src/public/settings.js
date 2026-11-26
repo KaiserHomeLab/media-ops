@@ -72,6 +72,31 @@ function flash(el) {
   );
 }
 
+// config.json couldn't be read at startup (lib/config.js): say so above everything, setup and
+// login included, until the Owner picks one of the two ways on.
+async function checkDamaged() {
+  /** @type {{ damaged: { file: string, at: number } | null }} */
+  let r;
+  try {
+    r = await (await fetch('/api/settings/config-damaged')).json();
+  } catch {
+    return;
+  }
+  $('damaged-banner').hidden = !r.damaged;
+  if (!r.damaged) return;
+  $('damaged-file').textContent = r.damaged.file;
+  $('damaged-at').textContent = ` (at ${new Date(r.damaged.at).toLocaleString()})`;
+}
+$('damaged-ack').addEventListener('click', async () => {
+  showError($('damaged-error'), '');
+  try {
+    await api('/config-damaged/ack', { method: 'POST' });
+    $('damaged-banner').hidden = true;
+  } catch (err) {
+    showError($('damaged-error'), /** @type {Error} */ (err).message);
+  }
+});
+
 // --------------------------------------------------------------------- load
 async function load() {
   try {
@@ -1384,4 +1409,5 @@ $('pw-remove').addEventListener('click', () => {
     setPassword('');
 });
 
+checkDamaged();
 load();

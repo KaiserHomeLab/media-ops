@@ -134,6 +134,31 @@ test('phone: no sideways scrolling, and the title keeps its place', async () => 
   await page.close();
 });
 
+test('settings: a damaged config.json shows the notice above everything until "Start over" is pressed', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' });
+  const problems = [];
+  page.on('pageerror', e => problems.push(`script error: ${e.message}`));
+  let acked = false;
+  await page.route('**/api/settings/config-damaged', r =>
+    r.fulfill({
+      json: { damaged: acked ? null : { file: 'config.json.corrupt-2026-11-26T10-00-00-000Z', at: Date.now() } },
+    }),
+  );
+  await page.route('**/api/settings/config-damaged/ack', r => {
+    acked = true;
+    return r.fulfill({ json: { ok: true } });
+  });
+  await page.goto(`${base}/settings`);
+  const banner = page.locator('#damaged-banner');
+  await banner.waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#damaged-file').textContent(), 'config.json.corrupt-2026-11-26T10-00-00-000Z');
+  await page.click('#damaged-ack');
+  await banner.waitFor({ state: 'hidden' });
+  assert.ok(acked);
+  assert.deepEqual(problems, []);
+  await page.close();
+});
+
 test('settings: add-app picker lists every kind, a form opens, appearance previews live', async () => {
   const { page, problems } = await open('/settings');
   await page.waitForSelector('#settings-body:not([hidden])');

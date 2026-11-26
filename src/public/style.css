@@ -1869,6 +1869,15 @@ code {
   color: var(--text-secondary);
   font-size: 13px;
 }
+.banner-alert {
+  border-color: var(--warning);
+  color: var(--text-primary);
+  margin-bottom: 16px;
+}
+.banner-alert p,
+.banner-alert ul {
+  margin: 0 0 8px;
+}
 .foot-note {
   color: var(--text-muted);
   font-size: 12px;

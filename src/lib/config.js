@@ -29,6 +29,12 @@ const DEFAULTS = {
 
 /** @type {import('./types').Config | null} */
 let current = null;
+// A config.json that can't be used at the first load (there are no last good settings to keep):
+// saving is refused until the Owner has seen the banner in Settings and said to go on, so the
+// first save can't replace it with empty settings. A file that doesn't parse is moved aside to
+// config.json.corrupt-<time>; one that can't be read (permissions, say) stays where it is.
+/** @type {{ file: string, at: number } | null} */
+let damaged = null;
 let loadedMtime = 0;
 let checkedAt = 0;
 const mtime = () => {
@@ -66,18 +72,43 @@ function load() {
   try {
     current = normalize(JSON.parse(fs.readFileSync(FILE, 'utf8')));
   } catch (e) {
-    if (e.code !== 'ENOENT')
+    if (e.code === 'ENOENT') {
+      /* first start: no config.json yet */
+    } else if (current) console.error(`Could not read ${FILE}: ${e.message} — keeping the last good settings.`);
+    else {
+      damaged = { file: FILE, at: Date.now() };
+      if (!e.code) {
+        // Not a read error: the file is there but isn't usable settings.
+        const aside = `${FILE}.corrupt-${new Date().toISOString().replace(/[:.]/g, '-')}`;
+        try {
+          fs.renameSync(FILE, aside);
+          damaged.file = aside;
+        } catch (moveErr) {
+          console.error(`Could not move ${FILE} aside: ${moveErr.message}`);
+        }
+      }
       console.error(
-        `Could not read ${FILE}: ${e.message} — ${current ? 'keeping the last good settings' : 'starting with an empty config'}.`,
+        `Could not read ${FILE}: ${e.message} — starting with empty settings. ${damaged.file === FILE ? 'The file is left as it is' : `The file was moved to ${damaged.file}`}, and nothing is saved until you confirm in Settings.`,
       );
+    }
   }
   current ??= normalize({}); // first start with no (or a broken) config.json
   loadedMtime = m;
   return current;
 }
 
+// Throws (409) while saving is refused because config.json couldn't be read at startup.
+function assertWritable() {
+  if (damaged)
+    throw Object.assign(
+      new Error('config.json could not be read at startup. Confirm the notice at the top of Settings first.'),
+      { status: 409, code: 'CONFIG_DAMAGED' },
+    );
+}
+
 /** @param {any} next */
 function save(next) {
+  assertWritable();
   current = normalize(next);
   fs.mkdirSync(path.dirname(FILE), { recursive: true });
   const tmp = `${FILE}.tmp`;
@@ -90,6 +121,15 @@ function save(next) {
 
 /** @param {(cfg: import('./types').Config) => any} fn the next config, made from a copy of the current one */
 const update = fn => save(fn(structuredClone(load())));
+
+// What Settings shows while saving is refused: the file's name and when (never the parse error,
+// which can quote the file's contents).
+const damagedInfo = () => damaged && { file: path.basename(damaged.file), at: damaged.at };
+// The Owner has seen the notice: saves go ahead (on top of the empty settings, or a restore).
+function acknowledgeDamaged() {
+  if (damaged) console.log(`Settings: going on without ${damaged.file}; saving is allowed again.`);
+  damaged = null;
+}
 
 // What the browser is allowed to see: secrets become a "saved" flag, never the value.
 /** @param {import('./types').Service} s */
@@ -182,4 +222,17 @@ async function checkPassword(pw) {
   return want.length === h.length && crypto.timingSafeEqual(h, want);
 }
 
-module.exports = { FILE, load, save, update, publicService, mergeService, hashPassword, checkPassword, originOf };
+module.exports = {
+  FILE,
+  load,
+  save,
+  update,
+  assertWritable,
+  damagedInfo,
+  acknowledgeDamaged,
+  publicService,
+  mergeService,
+  hashPassword,
+  checkPassword,
+  originOf,
+};

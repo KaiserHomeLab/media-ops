@@ -31,6 +31,16 @@
   </header>
 
   <main class="settings">
+    <div class="banner banner-alert" id="damaged-banner" role="alert" hidden>
+      <p><b>Your settings file couldn't be read</b> when Media Ops started, so it is running with empty settings. The file was kept as <code id="damaged-file"></code> in your config folder<span id="damaged-at"></span>, and nothing is saved until you choose:</p>
+      <ul>
+        <li><b>Use that file again:</b> fix it (or copy a good one over <code>config.json</code>) and restart the container.</li>
+        <li><b>Start over:</b> set up Media Ops again from here. If you have a backup, set a password, then use <b>Backup &amp; restore</b>.</li>
+      </ul>
+      <div class="actions"><span class="spacer"></span><button class="btn" type="button" id="damaged-ack">Start over with empty settings</button></div>
+      <div class="form-error" id="damaged-error" hidden></div>
+    </div>
+
     <section class="card login" id="setup" hidden>
       <h2>Finish setup: set a settings password</h2>
       <form id="setup-form" class="form">

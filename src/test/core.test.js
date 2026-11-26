@@ -334,7 +334,38 @@ test('redaction: private-tracker passkeys in qBittorrent replies never reach a d
   assert.match(out, /tracker\.example\.net\/•••\/announce/, 'the URL stays readable around the blank');
   const xml = http.sampleOf(`<Torrent url="https://tracker.example.org/announce?passkey=${PASS}" />`);
   assert.ok(!xml.includes(PASS), 'not JSON: the same');
+  // A secret inside another parameter's value is still found.
+  assert.ok(!JSON.stringify(http.redactValue({ u: `https://x/?url=http://t/?passkey=${PASS}` })).includes(PASS));
 });
+
+test(
+  'redaction: 150 KB of hostile text (long keyword runs, no "=") takes milliseconds, not seconds',
+  { timeout: 10000 },
+  () => {
+    const run = 'key'.repeat(50000); // 150 KB of one "word" full of keywords
+    const hostile = [
+      `?${run}`,
+      `&${run}`,
+      `%3F${run}`,
+      `%26pass${run}`,
+      `<a token${run}`,
+      `https://t.example/${run}.`,
+      `tr=x%2F${run}.`,
+    ];
+    const t0 = performance.now();
+    for (const h of hostile) {
+      http.sampleOf(h); // plain text
+      http.sampleOf(JSON.stringify({ name: h })); // a JSON value under an ordinary key
+      http.redactValue({ comment: h });
+    }
+    const ms = performance.now() - t0;
+    assert.ok(ms < 500, `${Math.round(ms)} ms for ${hostile.length * 3} hostile samples`);
+    // Cutting long text never leaves half a passkey behind.
+    const PASS = '0123456789abcdef0123456789abcdef';
+    const long = JSON.stringify(http.redactValue({ c: `${'x '.repeat(1999)}https://t.example/${PASS}/announce` }));
+    assert.ok(!long.includes(PASS.slice(0, 8)), long.slice(-80));
+  },
+);
 
 test('TRUST_PROXY: the lockout counts the visitor the proxy passes on; CF-Connecting-IP only with TRUST_PROXY=cloudflare', () => {
   const { execFileSync } = require('node:child_process');

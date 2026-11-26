@@ -27,17 +27,33 @@ const basicAuth = (user, pass) => {
 // Query parameters that carry secrets, by any name with key, token, pass, auth or secret in it:
 // apikey, X-Plex-Token, password, and the passkeys private trackers put in announce URLs
 // (passkey, pass_key, authkey, torrent_pass). Also URL-encoded inside another URL, as in a
-// magnet link's tr= tracker.
-const SECRET_NAME = String.raw`[\w.-]*?(?:key|token|pass|auth|secret)[\w.-]*`;
-const SECRET_PARAM = new RegExp(String.raw`([?&;]${SECRET_NAME}=)[^&#\s"'<>]*`, 'gi');
-const SECRET_PARAM_ENCODED = new RegExp(String.raw`((?:%3F|%26|%3B)${SECRET_NAME}%3D)(?:(?!%26|%23)[^&\s"'<>])*`, 'gi');
+// magnet link's tr= tracker. The name is matched as one token (at most 64 characters) and
+// tested in the callback: a pattern with the keywords inside the name backtracks over long
+// runs of letters, and these run over replies from apps (seconds of blocked server at 100 KB).
+// A value stops at the next ? or ; too, so a parameter inside another one's value
+// (url=http://t/?passkey=…) is still looked at.
+const SECRET_WORD = /key|token|pass|auth|secret/i;
+const PARAM = /([?&;])([\w.-]{1,64})=([^&#\s"'<>?;]*)/g;
+const PARAM_ENCODED = /(%3F|%26|%3B)([\w.-]{1,64})%3D((?:(?!%26|%23|%3F|%3B)[^&\s"'<>])*)/gi;
+/** @param {string} s */
+const blankParams = s =>
+  s
+    .replace(PARAM, (m, sep, name) => (SECRET_WORD.test(name) ? `${sep}${name}=•••` : m))
+    .replace(PARAM_ENCODED, (m, sep, name) => (SECRET_WORD.test(name) ? `${sep}${name}%3D•••` : m));
+// Cut to `max` characters without leaving half a token at the end (half a passkey would no
+// longer look like one).
+/** @param {string} s @param {number} max */
+function cut(s, max) {
+  if (s.length <= max) return s;
+  let i = max;
+  while (i > 0 && /[\w.%-]/.test(s[i - 1])) i--;
+  return `${s.slice(0, i)}…`;
+}
 // Blanks secrets inside any text: the parameters above, and a long run of letters and digits as
 // a whole path segment of a URL (trackers that put the passkey there: /<passkey>/announce).
 /** @param {string} s */
 const scrubText = s =>
-  s
-    .replace(SECRET_PARAM, '$1•••')
-    .replace(SECRET_PARAM_ENCODED, '$1•••')
+  blankParams(s)
     .replace(/https?:\/\/[^\s"'<>]+/gi, u => {
       const path = u.indexOf('/', u.indexOf('//') + 2);
       return path < 0 ? u : u.slice(0, path) + u.slice(path).replace(/\/[\w-]{24,}(?=[/?#]|$)/g, '/•••');
@@ -47,9 +63,9 @@ const scrubText = s =>
 const redactUrl = url => {
   try {
     const u = new URL(url);
-    return `${u.origin}${u.pathname}${u.search.replace(SECRET_PARAM, '$1•••')}`;
+    return `${u.origin}${u.pathname}${blankParams(u.search)}`;
   } catch {
-    return String(url).replace(SECRET_PARAM, '$1•••');
+    return blankParams(String(url));
   }
 };
 // Keys whose values are secrets or personal: tokens, keys, IPs, emails, people's names, and a
@@ -73,16 +89,19 @@ function redactValue(v, depth = 0) {
     }
     return out;
   }
-  return typeof v === 'string' ? scrubText(v) : v; // a URL under an ordinary key (a "url", a "comment")
+  // A URL under an ordinary key (a "url", a "comment"). The sample keeps 3000 characters in all.
+  return typeof v === 'string' ? scrubText(cut(v, 4000)) : v;
 }
+const SECRET_ATTR = /token|key|address|email|username/i;
 /** @param {string} text */
 function sampleOf(text) {
   try {
     return JSON.stringify(redactValue(JSON.parse(text)), null, 2).slice(0, 3000);
   } catch {
-    // XML (Plex, plex.tv) or plain text: blank out attribute values that look secret.
-    return scrubText(String(text))
-      .replace(/\b(\w*(?:token|key|address|email|username)\w*)="[^"]*"/gi, '$1="•••"')
+    // XML (Plex, plex.tv) or plain text: blank out attribute values that look secret. Only the
+    // start is scrubbed (1500 characters are kept), and the attribute name is one token too.
+    return scrubText(cut(String(text), 8000))
+      .replace(/\b(\w{1,64})="[^"]*"/g, (m, name) => (SECRET_ATTR.test(name) ? `${name}="•••"` : m))
       .slice(0, 1500);
   }
 }

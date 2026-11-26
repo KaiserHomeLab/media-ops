@@ -65,18 +65,48 @@ function hostStats() {
 }
 
 // Free/total space for the paths listed under Settings → Disks (as seen inside the container).
-/** @param {string[]} [paths] */
-async function localDisks(paths = []) {
-  const out = [];
-  for (const p of paths) {
-    try {
-      const s = await fs.promises.statfs(p);
-      out.push({ path: p, total: s.blocks * s.bsize, free: s.bavail * s.bsize });
-    } catch {
-      /* path not mounted / not visible */
-    }
+// A dead NFS or SMB mount can leave statfs waiting for good, which would stall every poll and
+// the background monitor: each path gets `limitMs`, and one that hasn't answered is skipped
+// (not asked again) until its call returns, so a dead mount can't fill Node's small thread pool.
+/** @type {Map<string, { call: Promise<import('node:fs').StatsFs>, warned: boolean }>} */
+const statfsPending = new Map();
+/** @param {string} p */
+function statfsOnce(p) {
+  let pending = statfsPending.get(p);
+  if (!pending) {
+    const call = fs.promises.statfs(p);
+    pending = { call, warned: false };
+    statfsPending.set(p, pending);
+    call.then(
+      () => statfsPending.delete(p),
+      () => statfsPending.delete(p),
+    );
   }
-  return out;
+  return pending;
+}
+/** @param {string[]} [paths] @param {number} [limitMs] */
+async function localDisks(paths = [], limitMs = 5000) {
+  const one = async (/** @type {string} */ p) => {
+    let timer;
+    const pending = statfsOnce(p);
+    try {
+      const timeout = new Promise((_, rej) => {
+        timer = setTimeout(() => rej(new Error('timeout')), limitMs).unref();
+      });
+      const s = await Promise.race([pending.call, timeout]);
+      return { path: p, total: s.blocks * s.bsize, free: s.bavail * s.bsize };
+    } catch (e) {
+      // Said once per stuck call, not at every poll.
+      if (/** @type {Error} */ (e).message === 'timeout' && !pending.warned) {
+        pending.warned = true;
+        console.error(`Disk ${p} didn't answer within ${limitMs / 1000} s (a dead network mount?); skipped.`);
+      }
+      return null; // path not mounted / not visible / not answering
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+  return (await Promise.all(paths.map(one))).filter(d => d !== null);
 }
 
 // Container list from the Docker Engine API: a mounted unix socket, or (safer) the URL of a

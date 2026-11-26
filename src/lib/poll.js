@@ -144,25 +144,50 @@ async function overview() {
 // ------------------------------------------------------------- background monitor
 // Polls on its own schedule, even with no browser open, to record history and send
 // notifications. Shares the poll cache with page requests, so apps aren't polled twice.
-async function monitorTick() {
+/** @param {import('./types').Config} cfg */
+async function monitorRound(cfg) {
+  const raw = DEMO ? demo.overview(hostStats()) : await polled();
+  const { events } = feed.apply(eventsOf(raw), raw.services, cfg.dismissed);
+  history.record(raw);
+  const fixes = DEMO ? [] : await autofix.tick(raw, cfg);
+  await notify.handle(raw, events, history.diskList(raw), cfg, fixes, found => hub.take(cfg, found, raw.services));
+  await hub.tick(cfg);
+  await digest.maybeSend(
+    cfg,
+    { ...raw, latestVersion: DEMO ? null : selfupdate.latest(cfg) },
+    events,
+    notify.sendDigest,
+  );
+}
+// When the last round finished, for /healthz: a round that never finishes (something waiting
+// for good) must not leave the container looking healthy while nothing is watched or sent.
+const monitor = { lastTickAt: Date.now(), nextAt: 0, timer: /** @type {NodeJS.Timeout | undefined} */ (undefined) };
+const refreshMs = (/** @type {import('./types').Config} */ cfg) => Math.max(10, cfg.refreshSeconds || 10) * 1000;
+// A round gets `limitMs` (2 minutes) before the next one is scheduled anyway; it then doesn't
+// count as finished, so a monitor stuck that way still shows on /healthz.
+async function monitorTick(limitMs = 120e3) {
   const cfg = config.load();
+  let timer;
   try {
-    const raw = DEMO ? demo.overview(hostStats()) : await polled();
-    const { events } = feed.apply(eventsOf(raw), raw.services, cfg.dismissed);
-    history.record(raw);
-    const fixes = DEMO ? [] : await autofix.tick(raw, cfg);
-    await notify.handle(raw, events, history.diskList(raw), cfg, fixes, found => hub.take(cfg, found, raw.services));
-    await hub.tick(cfg);
-    await digest.maybeSend(
-      cfg,
-      { ...raw, latestVersion: DEMO ? null : selfupdate.latest(cfg) },
-      events,
-      notify.sendDigest,
-    );
+    const cap = new Promise((_, rej) => {
+      timer = setTimeout(() => rej(new Error(`a round took over ${limitMs / 1000} s; starting the next one`)), limitMs);
+    });
+    await Promise.race([monitorRound(cfg).catch(e => console.error(`Monitor: ${e.message}`)), cap]);
+    monitor.lastTickAt = Date.now();
   } catch (e) {
     console.error(`Monitor: ${e.message}`);
+  } finally {
+    clearTimeout(timer);
+    monitor.nextAt = Date.now() + refreshMs(cfg);
+    monitor.timer = setTimeout(monitorTick, refreshMs(cfg)).unref();
   }
-  setTimeout(monitorTick, Math.max(10, cfg.refreshSeconds || 10) * 1000).unref();
+}
+function stopMonitor() {
+  clearTimeout(monitor.timer);
+}
+// Healthy while the monitor finished a round within the last 5 refresh intervals.
+function monitorHealthy(now = Date.now()) {
+  return now - monitor.lastTickAt <= 5 * refreshMs(config.load());
 }
 
 function historyPayload() {
@@ -203,6 +228,9 @@ module.exports = {
   eventsOf,
   overview,
   monitorTick,
+  monitor,
+  stopMonitor,
+  monitorHealthy,
   historyPayload,
   statusEnabled,
   statusPayload,

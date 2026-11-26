@@ -14,7 +14,7 @@
 //   GET  /metrics                          Prometheus metrics (when turned on; Bearer token)
 //   POST /api/hub/in/<type>/<instance>     Notification Hub webhooks (when turned on; per-source token)
 //   GET  /branding/logo                    the logo uploaded under Settings → Appearance
-//   GET  /healthz                          liveness probe
+//   GET  /healthz                          liveness probe (503 when the background monitor stalls)
 //
 // This file only routes and starts things. The work lives in lib/:
 //   poll.js           polling the apps, the overview, the background monitor
@@ -36,6 +36,7 @@ const {
   DEMO,
   overview,
   monitorTick,
+  monitorHealthy,
   historyPayload,
   statusEnabled,
   statusPayload,
@@ -147,7 +148,9 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/history') return send(res, 200, historyPayload());
     if (url.pathname === '/api/media/thumb')
       return mediaThumb(res, url.searchParams.get('s'), url.searchParams.get('p'));
-    if (url.pathname === '/healthz') return res.writeHead(200).end('ok');
+    if (url.pathname === '/healthz')
+      // 503 once the background monitor has stopped finishing rounds, so Docker shows it unhealthy.
+      return monitorHealthy() ? res.writeHead(200).end('ok') : res.writeHead(503).end('monitor stalled');
     if (url.pathname === '/branding/logo') return brandingLogo(res);
     if (url.pathname === '/metrics') return metricsEndpoint(req, res);
     if (url.pathname.startsWith('/api/events/')) {

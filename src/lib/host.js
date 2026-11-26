@@ -65,41 +65,61 @@ function hostStats() {
 }
 
 // Free/total space for the paths listed under Settings → Disks (as seen inside the container).
-// A dead NFS or SMB mount can leave statfs waiting for good, which would stall every poll and
-// the background monitor: each path gets `limitMs`, and one that hasn't answered is skipped
-// (not asked again) until its call returns, so a dead mount can't fill Node's small thread pool.
-/** @type {Map<string, { call: Promise<import('node:fs').StatsFs>, warned: boolean }>} */
+// A dead NFS or SMB mount can leave statfs waiting for good, and each waiting call holds one of
+// Node's 4 pool threads (shared with password checks, DNS and file access). So:
+// - each path gets `limitMs`; one that hasn't answered by then is "stuck" and is skipped at once
+//   (no new call, no new wait) until its one call returns;
+// - at most MAX_STUCK calls may be stuck: while that many are, no new statfs is started for any
+//   path, and the others show their last reading, so dead mounts never hold more than 2 threads.
+const MAX_STUCK = 2;
+/** @type {Map<string, { call: Promise<import('node:fs').StatsFs>, stuck: boolean }>} */
 const statfsPending = new Map();
+/** @type {Map<string, { path: string, total: number, free: number }>} */
+const lastGood = new Map();
+const warnedFull = new Set(); // paths already logged as not checked, until a stuck call returns
+const stuckCount = () => [...statfsPending.values()].filter(x => x.stuck).length;
 /** @param {string} p */
-function statfsOnce(p) {
-  let pending = statfsPending.get(p);
-  if (!pending) {
-    const call = fs.promises.statfs(p);
-    pending = { call, warned: false };
-    statfsPending.set(p, pending);
-    call.then(
-      () => statfsPending.delete(p),
-      () => statfsPending.delete(p),
-    );
-  }
+function startStatfs(p) {
+  const call = fs.promises.statfs(p);
+  const pending = { call, stuck: false };
+  statfsPending.set(p, pending);
+  const done = () => {
+    statfsPending.delete(p);
+    if (pending.stuck) warnedFull.clear();
+  };
+  call.then(done, done);
   return pending;
 }
 /** @param {string[]} [paths] @param {number} [limitMs] */
 async function localDisks(paths = [], limitMs = 5000) {
   const one = async (/** @type {string} */ p) => {
+    let pending = statfsPending.get(p);
+    if (pending?.stuck) return null; // still waiting on its one call: skipped at once
+    if (!pending) {
+      if (stuckCount() >= MAX_STUCK) {
+        if (!warnedFull.has(p)) {
+          warnedFull.add(p);
+          console.error(`Disk ${p} not checked: ${MAX_STUCK} disks aren't answering; showing its last reading.`);
+        }
+        return lastGood.get(p) ?? null;
+      }
+      pending = startStatfs(p);
+    }
     let timer;
-    const pending = statfsOnce(p);
     try {
       const timeout = new Promise((_, rej) => {
         timer = setTimeout(() => rej(new Error('timeout')), limitMs).unref();
       });
       const s = await Promise.race([pending.call, timeout]);
-      return { path: p, total: s.blocks * s.bsize, free: s.bavail * s.bsize };
+      const disk = { path: p, total: s.blocks * s.bsize, free: s.bavail * s.bsize };
+      lastGood.set(p, disk);
+      return disk;
     } catch (e) {
-      // Said once per stuck call, not at every poll.
-      if (/** @type {Error} */ (e).message === 'timeout' && !pending.warned) {
-        pending.warned = true;
-        console.error(`Disk ${p} didn't answer within ${limitMs / 1000} s (a dead network mount?); skipped.`);
+      if (/** @type {Error} */ (e).message === 'timeout' && !pending.stuck) {
+        pending.stuck = true; // said once per stuck call, not at every poll
+        console.error(
+          `Disk ${p} didn't answer within ${limitMs / 1000} s (a dead network mount?); skipped until it does.`,
+        );
       }
       return null; // path not mounted / not visible / not answering
     } finally {

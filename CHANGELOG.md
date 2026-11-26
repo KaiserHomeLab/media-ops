@@ -12,9 +12,12 @@ To stay on one version instead of `latest`, use a version tag such as
 ### Fixed
 
 - A disk under Settings → Disks on a network share that stopped answering (a dead NFS or SMB
-  mount) no longer freezes the dashboard and the background monitor. Each disk gets 5 seconds
-  and is skipped (with one line in the log) until it answers again, and alerts, history and the
-  daily digest keep going.
+  mount) no longer freezes the dashboard and the background monitor. A disk gets 5 seconds
+  once; after that it is skipped straight away (with one line in the log) until it answers
+  again, so it doesn't slow every refresh. At most two dead disks are waited on at a time:
+  while two are, other disks show their last reading instead of being checked. Alerts, history
+  and the daily digest keep going, and a background round that runs long is never started
+  twice at once.
 - `/healthz` (Docker's health check) now answers 503 when the background monitor has not
   finished a round for five refresh intervals, so a stuck monitor shows the container as
   unhealthy instead of quietly sending nothing.

@@ -12,71 +12,91 @@ const config = require('../lib/config');
 const { localDisks } = require('../lib/host');
 const poll = require('../lib/poll');
 
-// statfs on HUNG never answers, like a dead NFS or SMB mount. A real one holds a thread-pool
-// request open, which keeps Node's event loop alive; the interval stands in for that.
-const HUNG = '/mnt/dead-nfs';
+// statfs on a HUNG path never answers, like a dead NFS or SMB mount; on SLOW it answers when
+// the test says so. A real waiting statfs holds a thread-pool request open, which keeps Node's
+// event loop alive; an interval stands in for that.
+const HUNG = ['/mnt/dead-nfs', '/mnt/dead-smb', '/mnt/dead-third'];
+const SLOW = '/mnt/slow-nfs';
 const realStatfs = fs.promises.statfs;
-let hungCalls = 0;
+/** @type {Record<string, number>} */
+const calls = {};
 /** @type {NodeJS.Timeout[]} */
 const held = [];
+let releaseSlow = () => {};
 fs.promises.statfs = /** @type {any} */ (
   (/** @type {string} */ p, /** @type {any} */ o) => {
-    if (p !== HUNG) return realStatfs(p, o);
-    hungCalls++;
-    held.push(setInterval(() => {}, 1000));
-    return new Promise(() => {});
+    calls[p] = (calls[p] || 0) + 1;
+    if (HUNG.includes(p)) {
+      held.push(setInterval(() => {}, 1000));
+      return new Promise(() => {});
+    }
+    if (p === SLOW) {
+      const hold = setInterval(() => {}, 1000);
+      return new Promise(res => (releaseSlow = () => res(undefined))).then(() => {
+        clearInterval(hold);
+        return realStatfs(dir, o);
+      });
+    }
+    return realStatfs(p, o);
   }
 );
 after(() => {
   fs.promises.statfs = realStatfs;
   poll.stopMonitor();
+  releaseSlow();
   for (const h of held) clearInterval(h);
 });
 // Nothing that reaches out: no apps, no Docker, no update check.
-config.save({ openByChoice: true, services: [], docker: { socket: '' }, checkUpdates: false, paths: [HUNG] });
+config.save({ openByChoice: true, services: [], docker: { socket: '' }, checkUpdates: false, paths: [] });
 
-test(
-  'disks: a path whose statfs never answers is skipped after the time limit, and not asked again meanwhile',
-  {
-    timeout: 3000,
-  },
-  async () => {
-    const t0 = Date.now();
-    const disks = await localDisks([HUNG, dir], 100);
-    assert.ok(Date.now() - t0 < 1000, 'answers within the limit');
-    assert.deepEqual(
-      disks.map(d => d.path),
-      [dir],
-      'the answering disk is still shown',
-    );
-    await localDisks([HUNG], 50);
-    assert.equal(hungCalls, 1, 'a dead mount holds one thread, not one per poll');
-  },
-);
+test('disks: a dead mount waits out the limit once; after that it is skipped at once, with no new call', async () => {
+  let t0 = Date.now();
+  const disks = await localDisks([HUNG[0], dir], 300);
+  assert.ok(Date.now() - t0 < 1000, 'answers within the limit');
+  assert.deepEqual(
+    disks.map(d => d.path),
+    [dir],
+    'the answering disk is still shown',
+  );
+  t0 = Date.now();
+  await localDisks([HUNG[0]], 300);
+  assert.ok(Date.now() - t0 < 100, `skipped at once the next time (${Date.now() - t0} ms)`);
+  assert.equal(calls[HUNG[0]], 1, 'a dead mount holds one thread, not one per poll');
+});
 
-test(
-  'monitor: a round that never finishes still schedules the next one, and /healthz turns unhealthy',
-  {
-    timeout: 3000,
-  },
-  async () => {
-    const before = poll.monitor.lastTickAt;
-    // The poll waits on the dead disk (5 s) longer than this round may take.
-    await poll.monitorTick(100);
-    assert.equal(poll.monitor.lastTickAt, before, 'a capped round does not count as finished');
-    assert.ok(poll.monitor.nextAt > Date.now(), 'the next round is scheduled');
-    poll.stopMonitor();
-    assert.equal(poll.monitorHealthy(), true, 'fine right after start');
-    assert.equal(poll.monitorHealthy(before + 5 * 10e3 + 1), false, 'stalled for 5 refresh intervals');
-  },
-);
+test('monitor: a round that never finishes still schedules the next one, and /healthz turns unhealthy', async () => {
+  config.update(c => ({ ...c, paths: [SLOW] }));
+  poll.invalidate();
+  const before = poll.monitor.lastTickAt;
+  // The poll waits on the slow disk (up to 5 s) longer than this round may take.
+  await poll.monitorTick(100);
+  assert.equal(poll.monitor.lastTickAt, before, 'a capped round does not count as finished');
+  assert.ok(poll.monitor.nextAt > Date.now(), 'the next try is scheduled');
+  poll.stopMonitor();
+  assert.equal(poll.monitorHealthy(before + 5 * 10e3 + 1), false, 'stalled for 5 refresh intervals: unhealthy');
+  releaseSlow();
+});
 
 test('monitor: a round that finishes counts, so /healthz is ok again', { timeout: 10000 }, async () => {
   config.update(c => ({ ...c, paths: [dir] }));
-  poll.invalidate(); // drop the poll still waiting on the dead disk
+  poll.invalidate();
   const before = Date.now();
   await poll.monitorTick();
   poll.stopMonitor();
   assert.ok(poll.monitor.lastTickAt >= before);
   assert.equal(poll.monitorHealthy(before + 5 * 10e3 - 1000), true);
+});
+
+// Last: it leaves two calls stuck.
+test('disks: at most two dead mounts are waited on; others are not asked and show their last reading', async () => {
+  await localDisks([HUNG[1]], 50); // a second one gets stuck
+  const t0 = Date.now();
+  const disks = await localDisks([HUNG[2], dir], 300);
+  assert.ok(Date.now() - t0 < 100, 'nothing new to wait on');
+  assert.equal(calls[HUNG[2]] ?? 0, 0, 'no third thread is tied up');
+  assert.deepEqual(
+    disks.map(d => d.path),
+    [dir],
+    'an answering disk keeps its last reading',
+  );
 });

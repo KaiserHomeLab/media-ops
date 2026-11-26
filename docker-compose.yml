@@ -18,8 +18,9 @@ services:
       - HOST_NAME=media-server # the name shown at the top of the dashboard
       # The container list, through the read-only proxy below (it can only list containers).
       - DOCKER_HOST=tcp://socket-proxy:2375
-      # Behind a reverse proxy or Cloudflare Tunnel? Uncomment so the settings-login lockout
-      # counts each visitor, not the proxy. Leave it off without one (anyone could fake the header).
+      # Behind a reverse proxy? Uncomment so the settings-login lockout counts each visitor, not
+      # the proxy: 1 for nginx, Caddy, Traefik and the like; cloudflare for Cloudflare or a
+      # Cloudflare Tunnel. Leave it off without one (anyone could fake the header).
       # - TRUST_PROXY=1
     depends_on:
       - socket-proxy

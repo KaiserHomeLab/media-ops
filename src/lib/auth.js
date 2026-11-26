@@ -49,22 +49,31 @@ function startSession(req, res) {
 }
 
 // Password guessing: 10 wrong passwords (or reset codes) from one address in 15 minutes locks
-// that address out for the rest of the window. On top of the 0.8 s delay per wrong answer,
-// which alone wouldn't stop many guesses sent in parallel.
+// that address out for the rest of the window. Answers still being checked count too, so many
+// guesses sent at once get no more than 10 tries between them (see attempt()).
 const FAIL_WINDOW = 15 * 60e3,
   FAIL_MAX = 10;
 const failures = new Map(); // ip -> { n, since }
+const inFlight = new Map(); // ip -> guessable requests not answered yet
 // Who's asking. Behind a reverse proxy or Cloudflare Tunnel every request comes from the proxy,
-// so one stranger's wrong guesses would lock everyone out: with TRUST_PROXY=1 the address the
-// proxy passes on is used instead. Off by default, because without a proxy in front anyone can
-// send those headers and dodge the lockout.
-const TRUST_PROXY = ['1', 'true', 'yes'].includes(String(process.env.TRUST_PROXY || '').toLowerCase());
+// so one stranger's wrong guesses would lock everyone out. TRUST_PROXY=1 uses the address the
+// nearest proxy adds to X-Forwarded-For; TRUST_PROXY=cloudflare uses CF-Connecting-IP, which only
+// Cloudflare (and cloudflared) replace: any other proxy passes on whatever the client put there.
+// Off by default, because without a proxy in front anyone can send those headers.
+const TRUST_PROXY_MODE = (() => {
+  const v = String(process.env.TRUST_PROXY || '').toLowerCase();
+  if (v === 'cloudflare') return 'cloudflare';
+  return ['1', 'true', 'yes'].includes(v) ? 'proxy' : '';
+})();
+const TRUST_PROXY = !!TRUST_PROXY_MODE;
 /** @param {import('node:http').IncomingMessage} req */
 function clientIp(req) {
   const socket = req.socket.remoteAddress || '?';
-  if (!TRUST_PROXY) return socket;
-  const cf = String(req.headers['cf-connecting-ip'] || '').trim();
-  if (cf) return cf; // set by Cloudflare (and cloudflared), replacing whatever the client sent
+  if (!TRUST_PROXY_MODE) return socket;
+  if (TRUST_PROXY_MODE === 'cloudflare') {
+    const cf = String(req.headers['cf-connecting-ip'] || '').trim();
+    if (cf) return cf;
+  }
   // X-Forwarded-For: the last address is the one the nearest proxy saw; earlier ones the client could invent.
   const xff = String(req.headers['x-forwarded-for'] || '')
     .split(',')
@@ -74,9 +83,23 @@ function clientIp(req) {
 }
 /** @param {import('node:http').IncomingMessage} req */
 function lockedOut(req) {
-  const f = failures.get(clientIp(req));
-  if (!f || Date.now() - f.since > FAIL_WINDOW) return 0;
-  return f.n >= FAIL_MAX ? Math.ceil((f.since + FAIL_WINDOW - Date.now()) / 60e3) : 0;
+  const ip = clientIp(req);
+  const f = failures.get(ip);
+  const n = (f && Date.now() - f.since <= FAIL_WINDOW ? f.n : 0) + (inFlight.get(ip) || 0);
+  if (n < FAIL_MAX) return 0;
+  return f && f.n >= FAIL_MAX ? Math.ceil((f.since + FAIL_WINDOW - Date.now()) / 60e3) : 1;
+}
+// A guessable request (login, reset code...) from this address is being answered: it counts
+// toward the limit until the returned function is called.
+/** @param {import('node:http').IncomingMessage} req @returns {() => void} */
+function attempt(req) {
+  const ip = clientIp(req);
+  inFlight.set(ip, (inFlight.get(ip) || 0) + 1);
+  return () => {
+    const n = (inFlight.get(ip) || 1) - 1;
+    if (n > 0) inFlight.set(ip, n);
+    else inFlight.delete(ip);
+  };
 }
 /** @param {import('node:http').IncomingMessage} req */
 function noteFailure(req) {
@@ -94,7 +117,9 @@ module.exports = {
   setupRequired,
   startSession,
   lockedOut,
+  attempt,
   noteFailure,
   clientIp,
   TRUST_PROXY,
+  TRUST_PROXY_MODE,
 };

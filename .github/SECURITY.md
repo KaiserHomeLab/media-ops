@@ -12,9 +12,12 @@ there as soon as I can.
   server, and are never sent back to the browser. The Settings form only shows that one is saved.
 - The Settings password is stored as a salted scrypt hash. Sessions live in memory only. Ten
   wrong passwords (or reset or setup codes, or reset-code requests) from one address lock it out
-  for 15 minutes; this also covers the "current password" on the change-password form. Behind a
-  reverse proxy, set `TRUST_PROXY=1` so the address is the visitor's (`CF-Connecting-IP`, or the
-  last `X-Forwarded-For` hop) rather than the proxy's; it's off by default because without a proxy
+  for 15 minutes; this also covers the "current password" on the change-password form. Guesses
+  still being checked count toward the ten, so many sent at once get no more tries. Behind a
+  reverse proxy, set `TRUST_PROXY=1` so the address is the visitor's (the last `X-Forwarded-For`
+  hop, the one the proxy adds) rather than the proxy's; behind Cloudflare, `TRUST_PROXY=cloudflare`
+  uses `CF-Connecting-IP` instead. `CF-Connecting-IP` is never used with `TRUST_PROXY=1`, because
+  other proxies pass on whatever a client puts there. It's off by default because without a proxy
   anyone could send those headers.
 - Until a password is set, Settings and every action on an app are refused, except setting the
   first password, which needs a one-time setup code from the container log or the config

@@ -809,14 +809,40 @@ test('connect an app: how it reaches Media Ops, and "Set it up for me" only with
   await json('PUT', '/api/settings/hub', { enabled: false });
 });
 
+// Second to last: it locks this test client's address out of the hub's webhooks.
+test('notification hub: 20 wrong tokens from one address and even the right one waits (429); the login is not locked', async () => {
+  let r = await json('POST', '/api/settings/hub/sources', { type: 'generic' });
+  assert.equal(r.status, 201);
+  const { source, token } = await r.json();
+  await json('PUT', '/api/settings/hub', { enabled: true });
+  /** @param {string} t */
+  const hook = t =>
+    fetch(base + source.path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Hub-Token': t },
+      body: JSON.stringify({ title: 'x' }),
+    });
+  // The earlier hub test already sent 3 wrong tokens from this address.
+  const earlier = (await (await fetch(`${base}/api/settings/hub`)).json()).rejected.count;
+  for (let i = earlier; i < 20; i++) assert.equal((await hook('mohub_wrong')).status, 401);
+  r = await hook(token);
+  assert.equal(r.status, 429, 'locked out, even with the right token');
+  assert.match((await r.json()).error, /Too many wrong tokens/);
+  r = await json('POST', '/api/settings/login', { password: 'anything' });
+  assert.notEqual(r.status, 429, 'the hub lockout is kept apart from the login lockout');
+  await json('PUT', '/api/settings/hub', { enabled: false });
+});
+
 // Last: it locks this test client's address out of logging in.
-test('password guessing: locked out after 10 wrong tries', async () => {
+test('password guessing: a burst sent at once gets at most 10 tries between them, then even the right password waits', async () => {
   let r = await json('PUT', '/api/settings/password', { next: 'guess-me-not-1' });
   const cookie = r.headers.get('set-cookie').split(';')[0];
   const tries = await Promise.all(
-    Array.from({ length: 10 }, () => json('POST', '/api/settings/login', { password: 'wrong' })),
+    Array.from({ length: 30 }, () => json('POST', '/api/settings/login', { password: 'wrong' })),
   );
-  assert.ok(tries.every(t => t.status === 401));
+  const answered = tries.filter(t => t.status === 401).length;
+  assert.ok(answered >= 1 && answered <= 10, `${answered} of 30 parallel guesses were checked`);
+  assert.equal(tries.filter(t => t.status === 429).length, 30 - answered, 'the rest are refused unchecked');
   r = await json('POST', '/api/settings/login', { password: 'guess-me-not-1' });
   assert.equal(r.status, 429, 'even the right password waits out the lockout');
   await json('PUT', '/api/settings/password', { current: 'guess-me-not-1', next: '' }, { Cookie: cookie });

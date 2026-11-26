@@ -248,11 +248,19 @@ You can also enter a proxy's address (`http://socket-proxy:2375`) under Settings
 
 ## Behind a reverse proxy or Cloudflare Tunnel
 
-Set `TRUST_PROXY=1` on the Media Ops container. Wrong settings passwords lock out the address
-they came from; behind a proxy every visitor seems to come from the proxy, so without it a
-stranger's guesses would lock you out too. With it, Media Ops uses the visitor's address the
-proxy passes on (`CF-Connecting-IP`, or the last `X-Forwarded-For` entry). Leave it off when
-people reach Media Ops directly: then anyone could send those headers to dodge the lockout.
+Wrong settings passwords lock out the address they came from. Behind a proxy every visitor
+seems to come from the proxy, so a stranger's guesses would lock you out too. Tell Media Ops
+which address the proxy passes on:
+
+- **Cloudflare Tunnel, or Cloudflare in front:** set `TRUST_PROXY=cloudflare`. Media Ops uses
+  `CF-Connecting-IP`, which Cloudflare sets and replaces whatever a visitor sent.
+- **nginx, Caddy, Traefik, Nginx Proxy Manager, SWAG and other reverse proxies:** set
+  `TRUST_PROXY=1`. Media Ops uses the last `X-Forwarded-For` entry, the one your proxy adds.
+  It ignores `CF-Connecting-IP`, because these proxies pass on whatever a visitor put there.
+
+Leave it off when people reach Media Ops directly: then anyone could send those headers to
+dodge the lockout. Before 1.20.2, `TRUST_PROXY=1` also used `CF-Connecting-IP`; with
+Cloudflare, change it to `TRUST_PROXY=cloudflare`.
 
 ## Reaching your apps
 

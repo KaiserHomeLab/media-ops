@@ -30,7 +30,7 @@ const pins = require('./pins');
 const { platform } = require('./platform');
 const { hostOs, hostStats, loopbackNote, listContainers, dockerAddress } = require('./host');
 const discover = require('./discover');
-const { sessions, cookie, loggedIn, setupRequired, startSession, lockedOut, noteFailure } = require('./auth');
+const { sessions, cookie, loggedIn, setupRequired, startSession, lockedOut, attempt, noteFailure } = require('./auth');
 const { readJson, send } = require('./web');
 const { DEMO, describeError, runService, invalidate, polled } = require('./poll');
 const pkg = require('../package.json');
@@ -1004,7 +1004,12 @@ async function settingsApi(req, res, path) {
         : { error: 'Log in to change settings', needLogin: true },
     );
   if (!route) return send(res, 404, { error: 'Not found' });
-  return route.handler(req, res, params);
+  const done = route.guessable ? attempt(req) : null; // counts until answered, so a burst sent at once can't all get through
+  try {
+    return await route.handler(req, res, params);
+  } finally {
+    done?.();
+  }
 }
 
 module.exports = { settingsApi };

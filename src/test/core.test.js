@@ -293,7 +293,7 @@ test('redaction: keys, tokens, IPs and people never reach a debug report', () =>
   assert.ok(out.includes('Dune') && out.includes('TV'), 'ordinary fields kept');
 });
 
-test('TRUST_PROXY: the lockout counts the visitor the proxy passes on, only when turned on', () => {
+test('TRUST_PROXY: the lockout counts the visitor the proxy passes on; CF-Connecting-IP only with TRUST_PROXY=cloudflare', () => {
   const { execFileSync } = require('node:child_process');
   const script = `
     const { clientIp } = require(${JSON.stringify(path.join(__dirname, '..', 'lib', 'auth.js'))});
@@ -311,10 +311,17 @@ test('TRUST_PROXY: the lockout counts the visitor the proxy passes on, only when
       }).toString(),
     );
   assert.deepEqual(run(''), ['10.0.0.2', '10.0.0.2', '10.0.0.2'], 'off: headers ignored (anyone could send them)');
+  // Behind nginx, Caddy or Traefik a client's own CF-Connecting-IP is passed on as it is: a fresh
+  // one per guess would dodge the lockout, so TRUST_PROXY=1 ignores it.
   assert.deepEqual(
     run('1'),
+    ['10.0.0.2', '203.0.113.9', '1.1.1.1'],
+    'on: the last X-Forwarded-For hop, never a forged CF-Connecting-IP',
+  );
+  assert.deepEqual(
+    run('cloudflare'),
     ['10.0.0.2', '203.0.113.9', '198.51.100.7'],
-    'on: the last X-Forwarded-For hop, or CF-Connecting-IP',
+    'cloudflare: CF-Connecting-IP, else the last X-Forwarded-For hop',
   );
 });
 

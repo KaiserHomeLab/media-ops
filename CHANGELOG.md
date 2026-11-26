@@ -18,6 +18,13 @@ To stay on one version instead of `latest`, use a version tag such as
 - `/healthz` (Docker's health check) now answers 503 when the background monitor has not
   finished a round for five refresh intervals, so a stuck monitor shows the container as
   unhealthy instead of quietly sending nothing.
+- Security: with `TRUST_PROXY=1`, the settings-login and webhook lockouts no longer trust a
+  `CF-Connecting-IP` header. nginx, Caddy and Traefik pass on whatever a visitor puts there, so a
+  made-up address on every guess dodged the lockout. `TRUST_PROXY=1` now uses the last
+  `X-Forwarded-For` address. **Behind Cloudflare or a Cloudflare Tunnel, change it to
+  `TRUST_PROXY=cloudflare`.**
+- Security: many wrong passwords sent at the same moment no longer all get checked. Guesses still
+  being checked count toward the 10-try lockout, so a burst gets 10 tries at most.
 
 ## [1.20.1] - 2026-11-04
 

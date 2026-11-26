@@ -276,9 +276,11 @@ You'll need access to the server itself. Any of these works:
   containers, and points Media Ops at it with `DOCKER_HOST=tcp://socket-proxy:2375`. Without
   Compose, run such a proxy yourself (`CONTAINERS=1`) and enter its address under Settings →
   General. The container list is optional: without it, everything else works.
-- **Behind a reverse proxy or Cloudflare Tunnel**, set `TRUST_PROXY=1` so the settings-login
-  lockout counts each visitor rather than the proxy (otherwise a stranger's wrong guesses lock
-  you out too). Leave it off when Media Ops is reached directly: anyone could fake the header.
+- **Behind a reverse proxy**, set `TRUST_PROXY=1` (or `TRUST_PROXY=cloudflare` behind
+  Cloudflare or a Cloudflare Tunnel) so the settings-login lockout counts each visitor rather
+  than the proxy (otherwise a stranger's wrong guesses lock you out too). Leave it off when
+  Media Ops is reached directly: anyone could fake the header. See
+  [docs/install.md](docs/install.md#behind-a-reverse-proxy-or-cloudflare-tunnel).
 - **Media Ops checks GitHub every 6 hours** to see if there's a newer version. Nothing about
   your server is sent. You can turn this off under Settings → General.
 

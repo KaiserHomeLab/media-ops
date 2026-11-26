@@ -166,19 +166,38 @@ async function monitorRound(cfg) {
 }
 // When the last round finished, for /healthz: a round that never finishes (something waiting
 // for good) must not leave the container looking healthy while nothing is watched or sent.
-const monitor = { lastTickAt: Date.now(), nextAt: 0, timer: /** @type {NodeJS.Timeout | undefined} */ (undefined) };
+const monitor = {
+  lastTickAt: Date.now(),
+  nextAt: 0,
+  timer: /** @type {NodeJS.Timeout | undefined} */ (undefined),
+  round: /** @type {Promise<void> | null} */ (null), // the round still running, if any
+  waitLogged: false,
+};
 const refreshMs = (/** @type {import('./types').Config} */ cfg) => Math.max(10, cfg.refreshSeconds || 10) * 1000;
-// A round gets `limitMs` (2 minutes) before the next one is scheduled anyway; it then doesn't
-// count as finished, so a monitor stuck that way still shows on /healthz.
+// A round gets `limitMs` (2 minutes) before the next try is scheduled anyway. No new round
+// starts while one is still running (two could send the same alert twice): each try just
+// schedules the next. A round counts for /healthz when it finishes, even late.
 async function monitorTick(limitMs = 120e3) {
   const cfg = config.load();
   let timer;
   try {
+    if (monitor.round) {
+      if (!monitor.waitLogged) console.error('Monitor: the last round is still running; not starting another.');
+      monitor.waitLogged = true;
+      return;
+    }
+    const round = monitorRound(cfg)
+      .catch(e => console.error(`Monitor: ${e.message}`))
+      .then(() => {
+        monitor.lastTickAt = Date.now();
+        monitor.round = null;
+        monitor.waitLogged = false;
+      });
+    monitor.round = round;
     const cap = new Promise((_, rej) => {
-      timer = setTimeout(() => rej(new Error(`a round took over ${limitMs / 1000} s; starting the next one`)), limitMs);
+      timer = setTimeout(() => rej(new Error(`a round took over ${limitMs / 1000} s; trying again later`)), limitMs);
     });
-    await Promise.race([monitorRound(cfg).catch(e => console.error(`Monitor: ${e.message}`)), cap]);
-    monitor.lastTickAt = Date.now();
+    await Promise.race([round, cap]);
   } catch (e) {
     console.error(`Monitor: ${e.message}`);
   } finally {

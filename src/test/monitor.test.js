@@ -64,17 +64,31 @@ test('disks: a dead mount waits out the limit once; after that it is skipped at 
   assert.equal(calls[HUNG[0]], 1, 'a dead mount holds one thread, not one per poll');
 });
 
-test('monitor: a round that never finishes still schedules the next one, and /healthz turns unhealthy', async () => {
+test('monitor: a round still running blocks the next one; when it finishes late, it counts', async () => {
   config.update(c => ({ ...c, paths: [SLOW] }));
   poll.invalidate();
   const before = poll.monitor.lastTickAt;
   // The poll waits on the slow disk (up to 5 s) longer than this round may take.
   await poll.monitorTick(100);
-  assert.equal(poll.monitor.lastTickAt, before, 'a capped round does not count as finished');
+  assert.equal(poll.monitor.lastTickAt, before, 'a capped round does not count as finished yet');
   assert.ok(poll.monitor.nextAt > Date.now(), 'the next try is scheduled');
+  const running = poll.monitor.round;
+  assert.ok(running, 'the round is still running');
   poll.stopMonitor();
   assert.equal(poll.monitorHealthy(before + 5 * 10e3 + 1), false, 'stalled for 5 refresh intervals: unhealthy');
-  releaseSlow();
+
+  const t0 = Date.now();
+  await poll.monitorTick(100);
+  poll.stopMonitor();
+  assert.ok(Date.now() - t0 < 50, 'the next try returns at once');
+  assert.equal(poll.monitor.round, running, 'no second round was started');
+  assert.equal(calls[SLOW], 1);
+
+  releaseSlow(); // the abandoned round finishes late
+  await running;
+  assert.ok(poll.monitor.lastTickAt > before, 'a round that finishes late still counts');
+  assert.equal(poll.monitor.round, null);
+  assert.equal(poll.monitorHealthy(), true);
 });
 
 test('monitor: a round that finishes counts, so /healthz is ok again', { timeout: 10000 }, async () => {

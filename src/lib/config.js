@@ -71,6 +71,11 @@ function load() {
   if (current && m === loadedMtime) return current;
   try {
     current = normalize(JSON.parse(fs.readFileSync(FILE, 'utf8')));
+    if (damaged) {
+      // A good config.json is back (fixed, or copied over): it is the settings now, so saving is fine.
+      console.log(`Settings: ${FILE} can be read again; saving is allowed.`);
+      damaged = null;
+    }
   } catch (e) {
     if (e.code === 'ENOENT') {
       /* first start: no config.json yet */
@@ -95,6 +100,17 @@ function load() {
   current ??= normalize({}); // first start with no (or a broken) config.json
   loadedMtime = m;
   return current;
+}
+
+// For a command run next to the server (reset-password): reads config.json and changes nothing,
+// not even moving a broken file aside the way the server's first load() does.
+/** @returns {{ cfg: import('./types').Config | null, error: string | null }} */
+function inspect() {
+  try {
+    return { cfg: normalize(JSON.parse(fs.readFileSync(FILE, 'utf8'))), error: null };
+  } catch (e) {
+    return e.code === 'ENOENT' ? { cfg: normalize({}), error: null } : { cfg: null, error: e.message };
+  }
 }
 
 // Throws (409) while saving is refused because config.json couldn't be read at startup.
@@ -225,6 +241,7 @@ async function checkPassword(pw) {
 module.exports = {
   FILE,
   load,
+  inspect,
   save,
   update,
   assertWritable,

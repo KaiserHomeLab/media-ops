@@ -93,3 +93,56 @@ test('an unreadable config.json (not a parse error) is left where it is, and sti
   assert.equal(out.damaged.file, 'config.json', 'not moved');
   assert.ok(fs.statSync(cfgPath).isDirectory());
 });
+
+/** @param {string} script @param {string} cfgPath */
+const runIn = (script, cfgPath) =>
+  JSON.parse(
+    execFileSync(process.execPath, ['-e', script], {
+      env: { ...process.env, CONFIG: cfgPath },
+      stdio: ['ignore', 'pipe', 'ignore'],
+    })
+      .toString()
+      .trim()
+      .split('\n')
+      .at(-1) ?? '', // the result is the last line (config.js logs too)
+  );
+const CONFIG_JS = JSON.stringify(path.join(__dirname, '..', 'lib', 'config.js'));
+
+test('a good config.json put back while running ends the refusal by itself (no "Start over" needed)', () => {
+  const where = fs.mkdtempSync(path.join(os.tmpdir(), 'media-ops-putback-'));
+  const cfgPath = path.join(where, 'config.json');
+  fs.writeFileSync(cfgPath, BROKEN);
+  const script = `
+    const fs = require('node:fs');
+    const config = require(${CONFIG_JS});
+    config.load();
+    const before = !!config.damagedInfo();
+    fs.writeFileSync(process.env.CONFIG, JSON.stringify({ openByChoice: true, refreshSeconds: 30 }));
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1100); // load() looks at the file once a second
+    const cfg = config.load();
+    let saved = true;
+    try { config.update(c => ({ ...c, refreshSeconds: 20 })); } catch { saved = false; }
+    console.log(JSON.stringify({ before, after: config.damagedInfo(), refresh: cfg.refreshSeconds, saved }));`;
+  assert.deepEqual(runIn(script, cfgPath), { before: true, after: null, refresh: 30, saved: true });
+});
+
+test('reset-password on a broken config.json says so, exits 1 and leaves the file exactly as it was', () => {
+  const where = fs.mkdtempSync(path.join(os.tmpdir(), 'media-ops-reset-broken-'));
+  const cfgPath = path.join(where, 'config.json');
+  fs.writeFileSync(cfgPath, BROKEN);
+  let out = '';
+  let status = 0;
+  try {
+    execFileSync(process.execPath, [path.join(__dirname, '..', 'bin', 'reset-password.js')], {
+      env: { ...process.env, CONFIG: cfgPath },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+  } catch (e) {
+    status = /** @type {any} */ (e).status;
+    out = String(/** @type {any} */ (e).stderr);
+  }
+  assert.equal(status, 1);
+  assert.match(out, /Could not read .*config\.json.*\n.*Nothing was changed/s);
+  assert.deepEqual(fs.readdirSync(where), ['config.json'], 'not moved aside, nothing added');
+  assert.equal(fs.readFileSync(cfgPath, 'utf8'), BROKEN);
+});

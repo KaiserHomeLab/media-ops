@@ -7,7 +7,14 @@
 //   Locally:        npm run reset-password
 const config = require('../lib/config');
 
-if (!config.load().auth) {
+// Read only: a broken config.json is reported and left exactly as it is.
+const { cfg, error } = config.inspect();
+if (!cfg) {
+  console.error(`Could not read ${config.FILE}: ${error}`);
+  console.error('Nothing was changed. Fix the file (or restore a good copy) and run reset-password again.');
+  process.exit(1);
+}
+if (!cfg.auth) {
   console.log('No settings password is set, so there is nothing to reset.');
   process.exit(0);
 }

@@ -33,8 +33,10 @@ To stay on one version instead of `latest`, use a version tag such as
   `history.json.corrupt` instead of being overwritten by the next save.
 - A `config.json` that can't be read when Media Ops starts is no longer replaced by empty
   settings at the first save. A file that doesn't parse is kept as `config.json.corrupt-<time>`,
-  Settings shows a notice at the top, and nothing is saved until you choose: fix the file and
-  restart, or **Start over with empty settings** (then restore a backup if you have one).
+  Settings shows a notice at the top, and nothing is saved until you choose: put a good
+  `config.json` back (it is picked up within seconds, no restart), or **Start over with empty
+  settings** (then restore a backup if you have one). `reset-password` run on a broken file
+  says so and changes nothing.
 - Notification Hub: an app that goes down, comes back and goes down again within the repeat
   window (10 minutes by default) now gets the second "down" message. It used to be held back as
   a repeat, which left "back up" as the last message while the app was down. The same holds for

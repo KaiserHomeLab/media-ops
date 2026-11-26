@@ -1,5 +1,7 @@
 # Weekly update PRs, grouped so each ecosystem is one PR. Every PR runs the full CI.
 # They target box/wip, where work happens; main only gets released work.
+# A release is only proposed once it is 14 days old (cooldown), so a bad or hijacked release
+# has time to be noticed and pulled before it reaches a PR.
 version: 2
 updates:
   # The pinned GitHub Actions in .github/workflows
@@ -11,6 +13,8 @@ updates:
     groups:
       actions:
         patterns: ['*']
+    cooldown:
+      default-days: 14
     commit-message:
       prefix: 'ci'
 
@@ -20,6 +24,8 @@ updates:
     target-branch: box/wip
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 14
     commit-message:
       prefix: 'docker'
 
@@ -37,5 +43,36 @@ updates:
     ignore:
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
+    cooldown:
+      default-days: 14
     commit-message:
       prefix: 'dev'
+
+  # The release tests' tool images (Node 22, Node 24, Playwright), pinned to digests. The
+  # Playwright image's version must match src/package.json's playwright, so only its digest is
+  # refreshed here; its version is bumped by hand together with the npm package.
+  - package-ecosystem: docker
+    directory: /.workbench/docker
+    target-branch: box/wip
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+    ignore:
+      - dependency-name: 'mcr.microsoft.com/playwright'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor', 'version-update:semver-patch']
+    commit-message:
+      prefix: 'docker'
+
+  # The example compose file: the socket proxy is pinned to a version and digest (Media Ops
+  # itself stays on :latest there). docs/install.md and docs/truenas-compose.yml use the same
+  # pin; a test fails until they match.
+  - package-ecosystem: docker-compose
+    directory: /
+    target-branch: box/wip
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+    commit-message:
+      prefix: 'docker'

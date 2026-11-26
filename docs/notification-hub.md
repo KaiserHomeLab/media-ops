@@ -189,7 +189,7 @@ Quiet hours from existing Media Ops settings hold `now` events with severity bel
   - 1 episode → `Show Name S02E05 "Episode Title"`
   - several in one season → `Show Name: Season 2, episodes 1–8`
   - a whole new show → `Show Name (new series): Season 1`
-- **Now** events: suppress the same `dedupe_key` + `type` for 10 minutes (configurable) to stop flapping alerts.
+- **Now** events: suppress the same `dedupe_key` + `type` for 10 minutes (configurable) to stop flapping alerts. State pairs (`app.down`/`app.up`, `app.health_issue`/`app.health_restored`) are suppressed only while the last one sent for that app or check is the same type, so the last message always matches the current state.
 
 ## 8. Digests
 
@@ -332,7 +332,7 @@ What the code does that the sections above don't say:
 - Events also carry a one-line `summary` (`Added: Severance S02E01 "Hello, Ms. Cobel"`), for Activity and for "now" messages.
 - What the background poll already notices becomes hub events too: `app.down`, `app.up`, `app.error`, `app.warning`, `download.failed`, `system.disk`, `system.server` (array, pools, TrueNAS alerts, hot disks), `system.bandwidth`, `playback.started`, `media.problem_report`. Their dedupe key follows what they are about (an app, a disk), not the line.
 - `hub.test` (a source's test button) and `hub.unhandled` (an event the hub doesn't use yet, or an old file replaced by an upgrade) are recorded so Activity shows everything that arrived.
-- "Now" events wait in `hub.db` (status `pending`) until the next background tick, then go out as one message per destination, at most 10 lines, as Media Ops has always batched. Statuses in Activity: `pending`, `held` (quiet hours), `sent`, `failed`, `suppressed` (the same `dedupe_key` + `type` sent within `flapMinutes`, default 10; 0 turns it off), `queued` (for a digest), `dropped`, `unrouted` (no destination), `skipped` (someone started watching during quiet hours).
+- "Now" events wait in `hub.db` (status `pending`) until the next background tick, then go out as one message per destination, at most 10 lines, as Media Ops has always batched. Statuses in Activity: `pending`, `held` (quiet hours), `sent`, `failed`, `suppressed` (the same `dedupe_key` + `type` sent within `flapMinutes`, default 10, and for down/up and health pairs only when it was also the last state sent; 0 turns it off), `queued` (for a digest), `dropped`, `unrouted` (no destination), `skipped` (someone started watching during quiet hours).
 - Rule matches can use `type` (a family with `.*`), `source`, `source_instance`, `severity`, `min_severity`, `is_upgrade`, `media.kind` and `media.library`, plus one level of `not`.
 - If `hub.db` can't be written, that round's alerts are sent the old way, so nothing is lost.
 - Digests (`lib/hub/digests.js`): settings are `{ id, title, enabled, cron, timezone, destinations, skipIfEmpty, maxItemsPerSection, footer }` (camelCase; a blank `timezone` is the container's). The upgrade toggle in 6.2 is just a rule: send `media.upgraded` to the digest and it's counted in the footer, drop it and it isn't. A digest that has never run waits for its next time; one missed while Media Ops was down runs once on start. A run that reaches no destination keeps its titles queued and counts as that slot's run. Events a digest took are `digested` in Activity. Sections: `media.added` by library (Movies, TV Shows, Anime first), other types by kind ("Leaving soon", "Now available"…). "(new series)" means season 1 including episode 1.

@@ -149,6 +149,21 @@ function recentlySent(dedupeKey, type, ms) {
     .get(dedupeKey, type, Date.now() - ms);
 }
 
+// Of the given (dedupe key, type) pairs, the type of the one sent (or about to be) last within
+// `ms`, or null: for an app's down/up, which one was its last word.
+/** @param {[string, string][]} pairs @param {number} ms @returns {string | null} */
+function lastSent(pairs, ms) {
+  const row = /** @type {{ type: string } | undefined} */ (
+    open()
+      .prepare(
+        `SELECT type FROM hub_events WHERE (${pairs.map(() => '(dedupe_key = ? AND type = ?)').join(' OR ')})
+           AND received_at >= ? AND status IN ('pending', 'held', 'sent') ORDER BY received_at DESC, rowid DESC LIMIT 1`,
+      )
+      .get(...pairs.flat(), Date.now() - ms)
+  );
+  return row ? String(row.type) : null;
+}
+
 // "Now" events waiting to go out (and those held for quiet hours), oldest first.
 /** @param {string[]} statuses */
 function waiting(statuses) {
@@ -335,6 +350,7 @@ module.exports = {
   FILE,
   add,
   recentlySent,
+  lastSent,
   waiting,
   mark,
   delivered,

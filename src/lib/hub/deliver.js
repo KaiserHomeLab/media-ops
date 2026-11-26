@@ -14,6 +14,36 @@ const FLAP_MINUTES = 10;
 /** @param {import('../types').Config} cfg */
 const flapMs = cfg => Math.min(1440, Math.max(0, Number(cfg.hub?.flapMinutes ?? FLAP_MINUTES))) * 60e3;
 
+// Events that say which state something is in come in pairs. A repeat is suppressed only while
+// the last one sent says the same: down, up, down within the window still sends the second
+// "down", so "back up" is never the last word about an app that is down.
+/** @type {Record<string, string>} */
+const OPPOSITE = {
+  'app.down': 'app.up',
+  'app.up': 'app.down',
+  'app.health_issue': 'app.health_restored',
+  'app.health_restored': 'app.health_issue',
+};
+/** @param {import('../types').Config} cfg @param {import('./normalize').HubEvent} e */
+function repeat(cfg, e) {
+  const ms = flapMs(cfg);
+  if (!ms) return false;
+  const other = OPPOSITE[e.type];
+  if (!other) return store.recentlySent(e.dedupeKey, e.type, ms);
+  // app.down:<id> pairs with app.up:<id>; a health check keeps one key for both.
+  const prefix = `${e.type}:`;
+  const otherKey = e.dedupeKey.startsWith(prefix) ? `${other}:${e.dedupeKey.slice(prefix.length)}` : e.dedupeKey;
+  return (
+    store.lastSent(
+      [
+        [e.dedupeKey, e.type],
+        [otherKey, other],
+      ],
+      ms,
+    ) === e.type
+  );
+}
+
 // The saved rules, or the ones the hub starts with (a hub turned on before rules existed).
 /** @param {import('../types').Config} cfg @returns {import('./rules').Rule[]} */
 function rulesOf(cfg) {
@@ -32,11 +62,7 @@ function route(cfg, e) {
   else if (r.action === 'digest') Object.assign(outcome, { status: 'queued', digestId: r.digest });
   else {
     outcome.destinations = r.destinations || [];
-    outcome.status = !outcome.destinations.length
-      ? 'unrouted'
-      : flapMs(cfg) && store.recentlySent(e.dedupeKey, e.type, flapMs(cfg))
-        ? 'suppressed'
-        : 'pending';
+    outcome.status = !outcome.destinations.length ? 'unrouted' : repeat(cfg, e) ? 'suppressed' : 'pending';
   }
   store.add(e, outcome);
   return outcome;

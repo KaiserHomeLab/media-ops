@@ -180,6 +180,43 @@ test('route: drop, digest, no destination, pending, and a repeat within the wind
   assert.equal(activity.find(e => e.status === 'suppressed')?.rule, 'down', 'Activity shows the rule that matched');
 });
 
+test('route: down, up, down within the window sends all three, so the last word matches the app (and health checks)', () => {
+  const cfg = /** @type {any} */ ({
+    notifications: { targets: [] },
+    hub: {
+      enabled: true,
+      rules: rules.clean(
+        [
+          {
+            name: 'state',
+            match: { type: ['app.down', 'app.up', 'app.health_issue', 'app.health_restored'] },
+            action: 'now',
+            destinations: ['d1'],
+          },
+        ],
+        ['d1'],
+      ),
+    },
+  });
+  const down = { type: 'app.down', severity: /** @type {const} */ ('error'), dedupeKey: 'app.down:flappy' };
+  const up = { type: 'app.up', severity: /** @type {const} */ ('info'), dedupeKey: 'app.up:flappy' };
+  assert.deepEqual(
+    [down, up, down, down, up].map(e => deliver.route(cfg, ev(e)).status),
+    ['pending', 'pending', 'pending', 'suppressed', 'pending'],
+    'only a repeat of the last state sent is held back',
+  );
+  const issue = {
+    type: 'app.health_issue',
+    severity: /** @type {const} */ ('warning'),
+    dedupeKey: 'health:sonarr:IndexerCheck',
+  };
+  const fine = { ...issue, type: 'app.health_restored', severity: /** @type {const} */ ('info') };
+  assert.deepEqual(
+    [issue, fine, issue, issue].map(e => deliver.route(cfg, ev(e)).status),
+    ['pending', 'pending', 'pending', 'suppressed'],
+  );
+});
+
 test('deliverNow: one message per destination, Discord never pings, results in Activity; failures recorded', async t => {
   /** @type {any[]} */
   const posts = [];

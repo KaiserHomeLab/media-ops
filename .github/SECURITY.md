@@ -121,7 +121,8 @@ there as soon as I can.
   links or formatting), even when they quote an app's log line.
 - The image is built by GitHub Actions pinned to exact commits, so a moved tag can't change
   what runs with the publishing token. It's only published after lint, every test and a smoke
-  test pass, and `main` only accepts changes through pull requests that pass those checks.
+  test pass, only from `main` or a version tag, and `main` only accepts commits that have passed
+  those checks.
 - Each published image carries build provenance (how and from which commit it was built) and an
   SBOM (every package inside). To see them:
   `docker buildx imagetools inspect ghcr.io/kaiserhomelab/media-ops:latest --format '{{ json .Provenance }}'`

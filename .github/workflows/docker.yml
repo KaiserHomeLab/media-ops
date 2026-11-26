@@ -1,22 +1,23 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 KaiserHomeLab
 #
-# CI for every pull request and every push to main:
+# CI for every pull request and every push to main or box/wip (where work happens before a
+# release; main is fast-forwarded to it):
 #   lint    ESLint and Prettier (formatting)
 #   types   TypeScript's checker on the JavaScript (JSDoc types), nothing is compiled
 #   test    the unit and server tests, on the Node versions we support
 #   browser the pages in headless Chromium (layout, live strip, TV mode, Settings forms)
 #   build   builds the image and smoke-tests it (starts it, checks it serves the dashboard);
-#           on main and on version tags it then publishes the multi-arch image to
-#           ghcr.io/<owner>/media-ops with a signed provenance attestation. Only runs when
-#           lint and test passed.
+#           only on main and on version tags (never box/wip or a pull request) it then
+#           publishes the multi-arch image to ghcr.io/<owner>/media-ops with a signed
+#           provenance attestation. Only runs when lint and test passed.
 #   release on a version tag (v1.2.3): creates the GitHub release, with the notes from
 #           CHANGELOG.md. See .github/CONTRIBUTING.md → Releasing.
 name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, box/wip]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
@@ -115,8 +116,9 @@ jobs:
           [ "$GITHUB_REF_NAME" = "$want" ] || { echo "::error::Tag $GITHUB_REF_NAME doesn't match package.json ($want)"; exit 1; }
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      # Publishing (login, push, attestation) only on main and version tags.
       - uses: docker/login-action@81c6f93d4bc991e510b342a00b419b3bb4efc5c6 # v4.7.0
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -169,7 +171,7 @@ jobs:
             BUILD_DATE=${{ steps.info.outputs.date }}
             VERSION=${{ steps.info.outputs.version }}
           platforms: linux/amd64,linux/arm64
-          push: ${{ github.event_name != 'pull_request' }}
+          push: ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           # Published with a signed record of how and from what it was built (SLSA provenance)
@@ -180,7 +182,7 @@ jobs:
           cache-to: type=gha,mode=max
       # Verifiable by anyone: gh attestation verify oci://ghcr.io/kaiserhomelab/media-ops:<tag> -R KaiserHomeLab/media-ops
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         with:
           subject-name: ghcr.io/${{ github.repository_owner }}/media-ops
           subject-digest: ${{ steps.push.outputs.digest }}

@@ -22,8 +22,10 @@ services:
       - /mnt/tank/apps/media-ops:/config # create this dataset/folder first
       - /mnt/tank:/mnt/tank:ro # optional: pool usage and forecast
 
-  # Optional: the container list without giving Media Ops the Docker socket. It only answers
-  # "list containers". Delete it (and DOCKER_HOST, depends_on above) if you don't want the list.
+  # Optional: the container list without giving Media Ops the Docker socket. It answers read-only
+  # questions about containers (the list, and each one's details, environment variables
+  # included) and refuses anything that changes something. Not published outside this file.
+  # Delete it (and DOCKER_HOST, depends_on above) if you don't want the list.
   socket-proxy:
     # Pinned to a version and digest: this image can read the Docker socket, so it only changes
     # when the pin does (Media Ops itself stays on :latest above).

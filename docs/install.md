@@ -225,8 +225,13 @@ password on purpose under Settings → Security, for example on an isolated netw
 
 To show your containers and find your apps in Docker, Media Ops needs to ask Docker for its
 container list. Don't give it the Docker socket itself: even mounted `:ro`, the socket lets
-whoever has it control your whole server. Use a read-only **socket proxy** that only answers
-"list containers":
+whoever has it control your whole server. Use a read-only **socket proxy** instead. Media Ops
+only asks it for the container list, but know what `CONTAINERS=1` with `POST=0` allows to anyone
+who can reach the proxy: every read-only request about containers, which includes each
+container's details (environment variables, often other apps' API keys and passwords, plus
+mounts and labels) and resource stats. It refuses anything that changes something (start, stop,
+exec, create) and, in the pinned version, logs, file downloads and exports. Don't publish its
+port; in the examples below only containers on the same Docker network can reach it.
 
 - **Docker Compose / TrueNAS:** the example [`docker-compose.yml`](../docker-compose.yml) and
   [`truenas-compose.yml`](truenas-compose.yml) already include one (`socket-proxy`) and point

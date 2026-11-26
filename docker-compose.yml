@@ -16,7 +16,7 @@ services:
       - PGID=1000 # Unraid: 100. Synology: 100 (users). Windows and Mac: leave as is.
       - TZ=America/Chicago # your time zone
       - HOST_NAME=media-server # the name shown at the top of the dashboard
-      # The container list, through the read-only proxy below (it can only list containers).
+      # The container list, through the read-only proxy below (see what it allows there).
       - DOCKER_HOST=tcp://socket-proxy:2375
       # Behind a reverse proxy? Uncomment so the settings-login lockout counts each visitor, not
       # the proxy: 1 for nginx, Caddy, Traefik and the like; cloudflare for Cloudflare or a
@@ -45,8 +45,11 @@ services:
       # Synology: - /volume1:/volume1:ro
 
   # Optional: lets the dashboard list your containers and find your apps in Docker, without
-  # Media Ops touching the Docker socket. This proxy answers only "list containers"; everything
-  # else (start, stop, exec, create) is refused, and it isn't published outside this file.
+  # Media Ops touching the Docker socket. With CONTAINERS=1 and POST=0 it answers read-only
+  # questions about containers: the list (all Media Ops asks for), but also each container's
+  # details, which include its environment variables (other apps' keys and passwords, often)
+  # and mounts. Anything that changes something (start, stop, exec, create) is refused, and so
+  # are logs and file downloads. It isn't published outside this file; keep it that way.
   # Delete this service (and DOCKER_HOST, depends_on above) if you don't want the container list.
   socket-proxy:
     # Pinned to a version and digest: this image can read the Docker socket, so it only changes

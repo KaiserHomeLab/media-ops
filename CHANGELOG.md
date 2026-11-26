@@ -51,6 +51,10 @@ To stay on one version instead of `latest`, use a version tag such as
   run until you update your compose file.
 - The image holds Node to the 24.x line the tests run on (Alpine's `nodejs~24`), so a rebuild
   gets Node's fixes but never an untested major version.
+- The docs and the example compose files no longer say the socket proxy "only lists
+  containers". With `CONTAINERS=1` it also answers other read-only questions, such as a
+  container's details including its environment variables, to anything that can reach it.
+  They now say so, and that its port must not be published.
 
 ## [1.20.1] - 2026-11-04
 

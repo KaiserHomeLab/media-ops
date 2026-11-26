@@ -118,7 +118,10 @@ there as soon as I can.
 - Mounting the Docker socket gives the container root-equivalent access to the host (`:ro`
   doesn't limit the API). Media Ops only reads the container list, so the example Compose files
   run a read-only socket proxy (`CONTAINERS=1`, `POST=0`) and point Media Ops at it with
-  `DOCKER_HOST`; the Unraid template no longer maps the socket by default. Diagnostics, which
+  `DOCKER_HOST`; the Unraid template no longer maps the socket by default. That proxy still
+  answers every read-only request about containers, including inspect (environment variables,
+  mounts), to whatever can reach it, so it has no published port; it refuses changes, exec,
+  logs and file downloads. Diagnostics, which
   calls every app, is a POST, so another website can't start it through your browser.
 - Replies from apps are capped (128 MB per reply, 64 MB per TrueNAS message, 5 MB per poster),
   so a misbehaving app can't exhaust memory. Settings writes are capped at 64 KB (2 MB for a

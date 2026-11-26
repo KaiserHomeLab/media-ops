@@ -272,8 +272,10 @@ You'll need access to the server itself. Any of these works:
   reachable from outside your home, and put it behind a reverse proxy with https.
 - **The Docker container list** needs access to Docker. Mounting the Docker socket gives the
   container full control of your server (`:ro` doesn't change that), so the example
-  [`docker-compose.yml`](docker-compose.yml) runs a read-only socket proxy that can only list
-  containers, and points Media Ops at it with `DOCKER_HOST=tcp://socket-proxy:2375`. Without
+  [`docker-compose.yml`](docker-compose.yml) runs a read-only socket proxy instead, and points
+  Media Ops at it with `DOCKER_HOST=tcp://socket-proxy:2375`. Media Ops only asks it for the
+  container list, but the proxy also answers other read-only questions, such as a container's
+  environment variables, to anything that can reach it, so it is never published. Without
   Compose, run such a proxy yourself (`CONTAINERS=1`) and enter its address under Settings →
   General. The container list is optional: without it, everything else works.
 - **Behind a reverse proxy**, set `TRUST_PROXY=1` (or `TRUST_PROXY=cloudflare` behind

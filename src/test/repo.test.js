@@ -55,3 +55,20 @@ test('image: Node from Alpine is held to a major version the CI test matrix runs
     `Node ${major} is in the test matrix [${matrix}]`,
   );
 });
+
+test('socket proxy docs: never "only lists containers"; they say it also shows environment variables', () => {
+  // CONTAINERS=1 allows every GET under /containers, inspect (with Env) included.
+  const files = [
+    'README.md',
+    'docs/install.md',
+    'docker-compose.yml',
+    'docs/truenas-compose.yml',
+    '.github/SECURITY.md',
+    'unraid-template.xml',
+  ];
+  for (const f of files) {
+    const text = read(f).replace(/\s+/g, ' ');
+    assert.doesNotMatch(text, /only (list|answers?)s? "?list containers|can only list containers/i, f);
+    assert.match(text, /environment variables/i, `${f} says what else the proxy shows`);
+  }
+});

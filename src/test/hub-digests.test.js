@@ -84,6 +84,21 @@ test('schedule: next time in a time zone, weekly, steps, daylight saving, and cl
   assert.equal(next('0 8 1,15 * *', 'UTC'), '2026-11-15T08:00:00.000Z');
   // 2 AM doesn't exist the night clocks go forward: the next one is the night after.
   assert.equal(next('0 2 * * *', 'America/Chicago', Date.parse('2026-03-07T12:00:00Z')), '2026-03-09T07:00:00.000Z');
+  // The night clocks go back, 01:30 comes twice (06:30Z CDT, 07:30Z CST). runDue asks for the next
+  // run after the last one's sent_at, so a second 01:30 would send the digest again: only the first counts.
+  const firstRun = Date.parse('2026-11-01T06:30:04Z');
+  assert.equal(next('30 1 * * *', 'America/Chicago', Date.parse('2026-11-01T05:00:00Z')), '2026-11-01T06:30:00.000Z');
+  assert.equal(
+    next('30 1 * * *', 'America/Chicago', firstRun),
+    '2026-11-02T07:30:00.000Z',
+    'not 07:30Z the same night',
+  );
+  assert.equal(next('0 * * * *', 'America/Chicago', firstRun), '2026-11-01T07:00:00.000Z', 'every hour: both 01:00s');
+  assert.equal(
+    next('30 1 * * *', 'Australia/Lord_Howe', Date.parse('2026-04-04T14:30:30Z')),
+    '2026-04-05T15:00:00.000Z',
+    '30-minute shift: once',
+  );
   assert.throws(() => schedule.parse('0 25 * * *'), /hour: 25 is outside 0-23/);
   assert.throws(() => schedule.parse('0 8 * *'), /five parts/);
   assert.throws(() => schedule.parse('0 8 * * mon'), /isn't a number/);

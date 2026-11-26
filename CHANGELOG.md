@@ -41,6 +41,8 @@ To stay on one version instead of `latest`, use a version tag such as
   `pass_key`, `authkey`, `torrent_pass` and the like, not only `apikey` or `token`), inside any
   value and URL-encoded in magnet links, along with passkeys in a tracker URL's path. A
   torrent's tracker and magnet link are removed whole.
+- Notification Hub: a summary set for the hour that repeats the night the clocks go back (01:30
+  in most of the US, for example) is sent once, not twice.
 
 ### Changed
 

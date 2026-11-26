@@ -101,6 +101,18 @@ function dayMatches(c, p) {
   return c.dom.has(p.day) || c.dow.has(p.dow);
 }
 
+// The night clocks go back, the hour before the change comes round twice. Like cron, a job at a
+// set hour runs only at the first one (a digest at 01:30 goes out once); a job every hour keeps
+// running through both. Shifts are 30, 60 or (rarely) 120 minutes.
+/** @param {number} t @param {string} tz */
+function repeatedWallTime(t, tz) {
+  const p = partsIn(t, tz);
+  return [30, 60, 120].some(m => {
+    const q = partsIn(t - m * 60e3, tz);
+    return q.day === p.day && q.hour === p.hour && q.minute === p.minute;
+  });
+}
+
 // The first matching minute after `after` (ms), or null if none in the next 400 days. Walks
 // minute by minute within a matching hour, an hour at a time otherwise.
 /** @param {string} expr @param {string} tz @param {number} after @returns {number | null} */
@@ -116,7 +128,7 @@ function next(expr, tz, after) {
       t += (60 - p.minute) * 60e3;
       continue;
     }
-    if (c.minute.has(p.minute)) return t;
+    if (c.minute.has(p.minute) && (c.hour.size === 24 || !repeatedWallTime(t, tz))) return t;
     t += 60e3;
   }
   return null;

@@ -28,8 +28,9 @@ npm test              # unit and server tests
 npm run test:browser  # the pages in headless Chromium (once: npx playwright install chromium)
 ```
 
-CI runs the same checks on every pull request, and `main` only accepts changes that pass
-them. Please add or update a test for any change in behaviour, and add user-visible changes to
+Open pull requests against the `box/wip` branch, where work happens between releases; `main`
+holds only released versions. CI runs the same checks on every pull request and every push to
+`box/wip` or `main`, and `main` only accepts commits that pass them. Please add or update a test for any change in behaviour, and add user-visible changes to
 `CHANGELOG.md` (at the top of the repo) under **Unreleased**.
 
 Changed how a page looks? `npm run screenshots` retakes the README screenshots in
@@ -90,22 +91,32 @@ Settings): the ids are ours, so they're typed as always there.
 
 ## Releasing
 
-1. In a pull request, move the **Unreleased** notes in `CHANGELOG.md` under a new version heading
-   (`## [1.16.0] - YYYY-MM-DD`, plus its link at the bottom) and set the same `version` in
-   `src/package.json`. Installed copies learn about it from the GitHub release. New features bump the middle number, fixes the last one.
-2. After it's merged, tag that commit and push the tag:
+1. On `box/wip`, commit the release notes and the version bump: move the **Unreleased** notes in
+   `CHANGELOG.md` under a new version heading (`## [1.16.0] - YYYY-MM-DD`, plus its link at the
+   bottom) and set the same `version` in `src/package.json`. Installed copies learn about it from
+   the GitHub release. New features bump the middle number, fixes the last one.
+2. Push `box/wip` and wait until CI is green on that commit. Builds from `box/wip` are never
+   published.
+3. Fast-forward `main` to it and push; `main` accepts the push only when that exact commit has
+   passed every required check, and it takes no merge commits or force-pushes:
    ```bash
-   git checkout main && git pull
-   git tag v1.16.0 && git push origin v1.16.0
+   git checkout main && git pull --ff-only
+   git merge --ff-only box/wip && git push origin main
    ```
-3. CI checks the tag matches `src/package.json`, publishes `:1.16.0` and `:1.16` with a signed
+4. Tag that commit (annotated) and push the tag:
+   ```bash
+   git tag -a v1.16.0 -m "Media Ops 1.16.0" && git push origin v1.16.0
+   ```
+5. CI checks the tag matches `src/package.json`, publishes `:1.16.0` and `:1.16` with a signed
    provenance attestation, and creates the GitHub release from the changelog notes.
 
 ## Commits and pull requests
 
-- Keep each pull request to one change; it's squash-merged into a single commit on `main`.
+- Keep each commit and each pull request to one change. Commits on `box/wip` reach `main`
+  unchanged at the next release, so each one should build, pass the checks and read well on
+  its own.
 - Write the title as what the change does ("Show TrueNAS app updates"), and explain the why in
-  the description.
+  the commit message or the pull request's description.
 - Never put real API keys, tokens, IP addresses, server names or personal data in code, tests,
   fixtures or screenshots. Test fixtures use made-up values (`example.com`, documentation IP
   ranges like `198.51.100.x`).

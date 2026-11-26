@@ -24,7 +24,25 @@ const basicAuth = (user, pass) => {
 };
 
 // ------------------------------------------------------------------ redaction (for diagnostics)
-const SECRET_PARAM = /([?&](?:apikey|api_key|token|x-plex-token|password|key)=)[^&]*/gi;
+// Query parameters that carry secrets, by any name with key, token, pass, auth or secret in it:
+// apikey, X-Plex-Token, password, and the passkeys private trackers put in announce URLs
+// (passkey, pass_key, authkey, torrent_pass). Also URL-encoded inside another URL, as in a
+// magnet link's tr= tracker.
+const SECRET_NAME = String.raw`[\w.-]*?(?:key|token|pass|auth|secret)[\w.-]*`;
+const SECRET_PARAM = new RegExp(String.raw`([?&;]${SECRET_NAME}=)[^&#\s"'<>]*`, 'gi');
+const SECRET_PARAM_ENCODED = new RegExp(String.raw`((?:%3F|%26|%3B)${SECRET_NAME}%3D)(?:(?!%26|%23)[^&\s"'<>])*`, 'gi');
+// Blanks secrets inside any text: the parameters above, and a long run of letters and digits as
+// a whole path segment of a URL (trackers that put the passkey there: /<passkey>/announce).
+/** @param {string} s */
+const scrubText = s =>
+  s
+    .replace(SECRET_PARAM, '$1•••')
+    .replace(SECRET_PARAM_ENCODED, '$1•••')
+    .replace(/https?:\/\/[^\s"'<>]+/gi, u => {
+      const path = u.indexOf('/', u.indexOf('//') + 2);
+      return path < 0 ? u : u.slice(0, path) + u.slice(path).replace(/\/[\w-]{24,}(?=[/?#]|$)/g, '/•••');
+    })
+    .replace(/%2F[\w-]{24,}(?=%2F|%3F|%23|&|$)/gi, '%2F•••'); // the same, URL-encoded (a magnet's tr=)
 /** @param {string} url */
 const redactUrl = url => {
   try {
@@ -34,9 +52,10 @@ const redactUrl = url => {
     return String(url).replace(SECRET_PARAM, '$1•••');
   }
 };
-// Keys whose values are secrets or personal: tokens, keys, IPs, emails, people's names.
+// Keys whose values are secrets or personal: tokens, keys, IPs, emails, people's names, and a
+// torrent's tracker and magnet link (they carry the private tracker's passkey).
 const SECRET_KEY =
-  /(key|token|password|secret|cookie|auth|email|address|endpoint|device_?(id|name)|ip$|^ip|username|friendly_?name|^user$|displayname|plexusername|serial|voter|^note$)/i;
+  /(key|token|password|secret|cookie|auth|email|address|endpoint|device_?(id|name)|ip$|^ip|username|friendly_?name|^user$|displayname|plexusername|serial|voter|^note$|tracker|magnet)/i;
 /** @param {unknown} v @param {number} [depth] @returns {unknown} */
 function redactValue(v, depth = 0) {
   if (Array.isArray(v))
@@ -54,7 +73,7 @@ function redactValue(v, depth = 0) {
     }
     return out;
   }
-  return v;
+  return typeof v === 'string' ? scrubText(v) : v; // a URL under an ordinary key (a "url", a "comment")
 }
 /** @param {string} text */
 function sampleOf(text) {
@@ -62,7 +81,7 @@ function sampleOf(text) {
     return JSON.stringify(redactValue(JSON.parse(text)), null, 2).slice(0, 3000);
   } catch {
     // XML (Plex, plex.tv) or plain text: blank out attribute values that look secret.
-    return String(text)
+    return scrubText(String(text))
       .replace(/\b(\w*(?:token|key|address|email|username)\w*)="[^"]*"/gi, '$1="•••"')
       .slice(0, 1500);
   }

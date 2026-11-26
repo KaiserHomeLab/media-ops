@@ -36,6 +36,11 @@ To stay on one version instead of `latest`, use a version tag such as
   window (10 minutes by default) now gets the second "down" message. It used to be held back as
   a repeat, which left "back up" as the last message while the app was down. The same holds for
   Sonarr and Radarr health issues and their "restored" messages.
+- Security: diagnostics reports no longer include private-tracker passkeys from qBittorrent and
+  other download clients. Secret query parameters are now recognized by name (`passkey`,
+  `pass_key`, `authkey`, `torrent_pass` and the like, not only `apikey` or `token`), inside any
+  value and URL-encoded in magnet links, along with passkeys in a tracker URL's path. A
+  torrent's tracker and magnet link are removed whole.
 
 ### Changed
 

@@ -246,7 +246,7 @@ alerts you when one stops loading.
 
 Go to **Settings → Diagnostics → Run diagnostics**. It checks every app and shows exactly what
 each one answered. **Copy short report** gives you something you can paste into a GitHub issue.
-Passwords, API keys, IP addresses and usernames are removed from it first.
+Passwords, API keys, tracker passkeys, IP addresses and usernames are removed from it first.
 
 ### Forgot your password?
 

@@ -104,7 +104,10 @@ there as soon as I can.
   release to see if a newer version is out. It's a plain download; nothing
   about your server is sent. Turn it off under Settings → General.
 - Diagnostics reports are redacted (keys, tokens, IPs, emails and usernames removed) so they can
-  be shared.
+  be shared. Secret-looking query parameters (any name with key, token, pass, auth or secret in
+  it, such as a private tracker's `passkey`) and long passkey-like segments in URL paths are
+  blanked inside every value, also URL-encoded inside a magnet link; a torrent's `tracker` and
+  `magnet_uri` are removed whole.
 - Without the dashboard login, don't expose port 8484 to the internet unless a reverse proxy in
   front of it adds authentication.
 - **TrueNAS** is always reached over `wss://` (TrueNAS revokes API keys sent over plain http).

@@ -317,6 +317,25 @@ test('redaction: keys, tokens, IPs and people never reach a debug report', () =>
   assert.ok(out.includes('Dune') && out.includes('TV'), 'ordinary fields kept');
 });
 
+test('redaction: private-tracker passkeys in qBittorrent replies never reach a debug report', () => {
+  const PASS = '0123456789abcdef0123456789abcdef';
+  const torrent = {
+    name: 'Dune.2021.2160p',
+    tracker: `https://tracker.example.org/announce.php?passkey=${PASS}`,
+    magnet_uri: `magnet:?xt=urn:btih:abc&tr=https%3A%2F%2Ftracker.example.org%2Fannounce.php%3Fpasskey%3D${PASS}`,
+    // Under ordinary keys: still scanned.
+    url: `https://tracker.example.org/announce?uid=7&pass_key=${PASS}&auth=s3cr3tauth`,
+    comment: `https://tracker.example.net/${PASS}/announce and http://t.example/a?torrent_pass=${PASS}`,
+    seen: `magnet:?tr=http%3A%2F%2Ft.example%2F${PASS}%2Fannounce`,
+  };
+  const out = JSON.stringify(http.redactValue({ torrents: { h1: torrent } }));
+  assert.ok(!out.includes(PASS) && !out.includes('s3cr3tauth'), out);
+  assert.ok(out.includes('Dune.2021.2160p') && out.includes('uid=7'), 'ordinary values kept');
+  assert.match(out, /tracker\.example\.net\/•••\/announce/, 'the URL stays readable around the blank');
+  const xml = http.sampleOf(`<Torrent url="https://tracker.example.org/announce?passkey=${PASS}" />`);
+  assert.ok(!xml.includes(PASS), 'not JSON: the same');
+});
+
 test('TRUST_PROXY: the lockout counts the visitor the proxy passes on; CF-Connecting-IP only with TRUST_PROXY=cloudflare', () => {
   const { execFileSync } = require('node:child_process');
   const script = `

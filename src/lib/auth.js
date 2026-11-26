@@ -65,7 +65,6 @@ const TRUST_PROXY_MODE = (() => {
   if (v === 'cloudflare') return 'cloudflare';
   return ['1', 'true', 'yes'].includes(v) ? 'proxy' : '';
 })();
-const TRUST_PROXY = !!TRUST_PROXY_MODE;
 /** @param {import('node:http').IncomingMessage} req */
 function clientIp(req) {
   const socket = req.socket.remoteAddress || '?';
@@ -120,6 +119,5 @@ module.exports = {
   attempt,
   noteFailure,
   clientIp,
-  TRUST_PROXY,
   TRUST_PROXY_MODE,
 };

@@ -384,6 +384,7 @@ test('TRUST_PROXY: the lockout counts the visitor the proxy passes on; CF-Connec
         env: { ...process.env, TRUST_PROXY: v, CONFIG: path.join(require('node:os').tmpdir(), 'x.json') },
       }).toString(),
     );
+  assert.ok(!('TRUST_PROXY' in require('../lib/auth')), 'one name for the setting: TRUST_PROXY_MODE');
   assert.deepEqual(run(''), ['10.0.0.2', '10.0.0.2', '10.0.0.2'], 'off: headers ignored (anyone could send them)');
   // Behind nginx, Caddy or Traefik a client's own CF-Connecting-IP is passed on as it is: a fresh
   // one per guess would dodge the lockout, so TRUST_PROXY=1 ignores it.

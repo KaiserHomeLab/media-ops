@@ -26,10 +26,13 @@ ENV CONFIG="/config/config.json" \
   PORT="8484" \
   NODE_ENV="production"
 
+# Node from Alpine, held to the major version CI tests (nodejs~24 = any 24.x): a rebuild picks
+# up Alpine's security fixes, but never a Node the tests didn't run on. When a new base image
+# moves Alpine to another major, the build fails here until this and the CI matrix are updated.
 RUN \
   echo "**** install runtime packages ****" && \
   apk add --no-cache \
-    nodejs && \
+    nodejs~24 && \
   echo "**** cleanup ****" && \
   rm -rf \
     /tmp/*

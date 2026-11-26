@@ -42,3 +42,16 @@ test('socket proxy: pinned to one version and digest everywhere it is shown; Med
   for (const f of ['docker-compose.yml', 'docs/truenas-compose.yml'])
     assert.match(read(f), /image: ghcr\.io\/kaiserhomelab\/media-ops:latest\n/, f);
 });
+
+test('image: Node from Alpine is held to a major version the CI test matrix runs', () => {
+  const major = /apk add[^&]*\bnodejs~(\d+)\b/.exec(read('src/Dockerfile'))?.[1];
+  assert.ok(major, 'nodejs is pinned to a major version (nodejs~N)');
+  const matrix = /\n\s+node: \[([^\]]+)\]/.exec(read('.github/workflows/docker.yml'))?.[1] ?? '';
+  assert.ok(
+    matrix
+      .split(',')
+      .map(s => s.trim())
+      .includes(major),
+    `Node ${major} is in the test matrix [${matrix}]`,
+  );
+});

@@ -36,6 +36,8 @@ To stay on one version instead of `latest`, use a version tag such as
   (`socket-proxy:3.4.7-r0-ls105`), because it can read the Docker socket: it now changes only
   when the pin does. Media Ops itself stays on `:latest`. Existing installs keep whatever they
   run until you update your compose file.
+- The image holds Node to the 24.x line the tests run on (Alpine's `nodejs~24`), so a rebuild
+  gets Node's fixes but never an untested major version.
 
 ## [1.20.1] - 2026-11-04
 

@@ -239,8 +239,12 @@ whoever has it control your whole server. Use a read-only **socket proxy** that 
   docker network create media-ops
   docker run -d --name socket-proxy --network media-ops --restart unless-stopped \
     -e CONTAINERS=1 -e POST=0 --read-only --tmpfs /run \
-    -v /var/run/docker.sock:/var/run/docker.sock:ro lscr.io/linuxserver/socket-proxy:latest
+    -v /var/run/docker.sock:/var/run/docker.sock:ro \
+    lscr.io/linuxserver/socket-proxy:3.4.7-r0-ls105@sha256:823dda971e9a3951257eb251586a804199819fe1587c35faa43adc7b52a2ff16
   ```
+
+  The proxy is pinned to a version and digest because it can read the Docker socket: it only
+  changes when you change the pin. Media Ops' own image can stay on `:latest`.
 
   and add `--network media-ops -e DOCKER_HOST=tcp://socket-proxy:2375` to Media Ops' `docker run`.
 

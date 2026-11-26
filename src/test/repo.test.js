@@ -27,3 +27,18 @@ test('dependabot: every ecosystem waits 14 days; the tool images and the compose
   );
   for (const e of entries) assert.match(e, /\n {4}target-branch: box\/wip\n/, 'PRs go to box/wip');
 });
+
+test('socket proxy: pinned to one version and digest everywhere it is shown; Media Ops stays on :latest', () => {
+  const files = ['docker-compose.yml', 'docs/truenas-compose.yml', 'docs/install.md'];
+  const pins = files.map(f => {
+    const text = read(f);
+    assert.doesNotMatch(text, /socket-proxy:latest/, f);
+    const found = [...text.matchAll(/lscr\.io\/linuxserver\/socket-proxy(\S*)/g)].map(m => m[1]);
+    assert.ok(found.length >= 1, f);
+    for (const pin of found) assert.match(pin, /^:[\w.-]+@sha256:[0-9a-f]{64}$/, f);
+    return found[0];
+  });
+  assert.equal(new Set(pins).size, 1, `one pin: ${pins.join(' / ')}`);
+  for (const f of ['docker-compose.yml', 'docs/truenas-compose.yml'])
+    assert.match(read(f), /image: ghcr\.io\/kaiserhomelab\/media-ops:latest\n/, f);
+});
